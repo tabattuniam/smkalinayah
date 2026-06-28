@@ -1,0 +1,12 @@
+[Unit]
+Description=SMK Alinayah Web
+After=network.target
+
+[Service]
+WorkingDirectory=/home/ubuntu/projects/smkalinayah
+ExecStart=/home/ubuntu/projects/smkalinayah/.venv/bin/uvicorn app:app --host 127.0.0.1 --port 8098
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

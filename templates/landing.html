@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ school.nama }} — {{ school.tagline }}</title>
+<meta name="description" content="{{ school.visi }}">
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Plus Jakarta Sans', sans-serif; }
+  html { scroll-behavior: smooth; }
+
+  /* Hero gradient */
+  .hero-bg {
+    background: linear-gradient(135deg, #064e3b 0%, #065f46 30%, #047857 60%, #059669 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-bg::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  /* Wave divider */
+  .wave { display:block; width:100%; }
+
+  /* Gradient text */
+  .text-grad-green {
+    background: linear-gradient(135deg, #059669, #10b981);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .text-grad-gold {
+    background: linear-gradient(135deg, #d97706, #f59e0b);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+
+  /* Nav */
+  .nav-scroll { box-shadow: 0 2px 20px rgba(0,0,0,0.08); }
+
+  /* Jurusan card */
+  .jurusan-card {
+    transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .jurusan-card:hover {
+    transform: translateY(-8px) scale(1.02);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.12);
+  }
+
+  /* Fasilitas card */
+  .fas-card { transition: all 0.25s ease; }
+  .fas-card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px rgba(5,150,105,0.15); }
+
+  /* Stat card */
+  .stat-card { transition: all 0.25s ease; }
+  .stat-card:hover { transform: translateY(-4px); }
+
+  /* Marquee */
+  @keyframes marquee { 0% { transform:translateX(0); } 100% { transform:translateX(-50%); } }
+  .marquee-track { animation: marquee 25s linear infinite; display:flex; width:max-content; gap:0; }
+
+  /* Float animation */
+  @keyframes floatY { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-10px); } }
+  .float1 { animation: floatY 3s ease-in-out infinite; }
+  .float2 { animation: floatY 3.5s ease-in-out 0.5s infinite; }
+  .float3 { animation: floatY 4s ease-in-out 1s infinite; }
+
+  /* Reveal */
+  .reveal { opacity:0; transform:translateY(24px); transition:all 0.6s ease; }
+  .reveal.visible { opacity:1; transform:translateY(0); }
+
+  /* Blob */
+  .blob {
+    position: absolute; border-radius: 50%;
+    filter: blur(60px); pointer-events: none;
+  }
+
+  /* Misi item */
+  .misi-item {
+    border-left: 3px solid #10b981;
+    transition: all 0.2s ease;
+  }
+  .misi-item:hover { background: #f0fdf4; border-color: #059669; }
+
+  /* Badge pill */
+  .badge-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 14px; border-radius: 999px;
+    font-size: 12px; font-weight: 700;
+  }
+
+  /* Button shine */
+  .btn-shine {
+    position: relative; overflow: hidden;
+  }
+  .btn-shine::after {
+    content: '';
+    position: absolute; top: -50%; left: -60%;
+    width: 40%; height: 200%;
+    background: rgba(255,255,255,0.25);
+    transform: skewX(-20deg);
+    animation: shine 3s infinite;
+  }
+  @keyframes shine { 0%,100% { left:-60%; } 50% { left:120%; } }
+
+  /* Section shape */
+  .shape-divider { position:relative; margin-top:-2px; line-height:0; }
+</style>
+</head>
+<body class="bg-gray-50 text-gray-800 overflow-x-hidden">
+
+<!-- ── NAVBAR ── -->
+<nav id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 bg-white/95 backdrop-blur-md nav-scroll">
+  <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <img src="/static/img/logo.png" alt="{{ school.nama }}" class="w-10 h-10 object-contain">
+      <div>
+        <p class="font-black text-emerald-800 text-sm leading-none">{{ school.nama }}</p>
+        <p class="text-emerald-500 text-xs mt-0.5 font-medium">Rimbo Bujang, Tebo, Jambi</p>
+      </div>
+    </div>
+    <div class="hidden md:flex items-center gap-7 text-sm font-semibold text-gray-600">
+      <a href="#jurusan" class="hover:text-emerald-600 transition">Jurusan</a>
+      <a href="#visi-misi" class="hover:text-emerald-600 transition">Visi & Misi</a>
+      <a href="#fasilitas" class="hover:text-emerald-600 transition">Fasilitas</a>
+      <a href="#kontak" class="hover:text-emerald-600 transition">Kontak</a>
+    </div>
+    <a href="https://wa.me/{{ school.wa }}" target="_blank"
+      class="btn-shine text-sm px-5 py-2.5 rounded-xl font-bold text-white flex items-center gap-2"
+      style="background:linear-gradient(135deg,#059669,#047857)">
+      <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.117.549 4.107 1.51 5.845L.036 23.737a.5.5 0 00.61.637l6.11-1.597A11.93 11.93 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.792 9.792 0 01-5.028-1.385l-.36-.214-3.733.977.993-3.63-.235-.374A9.79 9.79 0 012.182 12C2.182 6.57 6.57 2.182 12 2.182S21.818 6.57 21.818 12 17.43 21.818 12 21.818z"/></svg>
+      Hubungi Kami
+    </a>
+  </div>
+</nav>
+
+<!-- ── HERO ── -->
+<section class="hero-bg pt-16 pb-0 min-h-screen flex flex-col justify-between">
+  <!-- Blobs -->
+  <div class="blob w-96 h-96 top-0 -right-20 opacity-20" style="background:#34d399"></div>
+  <div class="blob w-72 h-72 bottom-32 -left-10 opacity-15" style="background:#fbbf24"></div>
+
+  <div class="max-w-6xl mx-auto px-4 py-16 flex-1 flex items-center">
+    <div class="grid md:grid-cols-2 gap-12 items-center w-full">
+      <!-- Left -->
+      <div class="text-white">
+        <div class="badge-pill bg-white/15 text-white border border-white/25 mb-6">
+          <span class="w-2 h-2 rounded-full bg-yellow-300 animate-pulse"></span>
+          Penerimaan Siswa Baru 2025/2026 Dibuka!
+        </div>
+
+        <h1 class="text-4xl md:text-5xl lg:text-6xl font-black leading-[1.1] mb-5">
+          Sekolah Pilihan<br>
+          <span class="text-yellow-300">Generasi</span><br>
+          <span class="text-emerald-200">Berprestasi</span>
+        </h1>
+
+        <p class="text-emerald-100 text-base mb-2 font-semibold italic">
+          "{{ school.tagline }}"
+        </p>
+        <p class="text-emerald-200/70 text-sm mb-10 leading-relaxed max-w-lg">
+          {{ school.visi }}
+        </p>
+
+        <div class="flex flex-wrap gap-3">
+          <a href="https://wa.me/{{ school.wa }}?text=Halo, saya ingin mendaftar di {{ school.nama }}" target="_blank"
+            class="btn-shine px-7 py-3.5 rounded-2xl font-bold text-sm text-emerald-900 flex items-center gap-2"
+            style="background:linear-gradient(135deg,#fbbf24,#f59e0b);box-shadow:0 8px 24px rgba(251,191,36,0.4)">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.117.549 4.107 1.51 5.845L.036 23.737a.5.5 0 00.61.637l6.11-1.597A11.93 11.93 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.792 9.792 0 01-5.028-1.385l-.36-.214-3.733.977.993-3.63-.235-.374A9.79 9.79 0 012.182 12C2.182 6.57 6.57 2.182 12 2.182S21.818 6.57 21.818 12 17.43 21.818 12 21.818z"/></svg>
+            Daftar Sekarang
+          </a>
+          <a href="#jurusan"
+            class="px-7 py-3.5 rounded-2xl font-bold text-sm text-white border-2 border-white/30 hover:bg-white/10 transition flex items-center gap-2">
+            Lihat Jurusan →
+          </a>
+        </div>
+      </div>
+
+      <!-- Right: floating cards -->
+      <div class="relative h-80 hidden md:flex items-center justify-center">
+        <!-- Logo center -->
+        <div class="relative z-10">
+          <div class="w-36 h-36 rounded-3xl bg-white/10 backdrop-blur-sm flex items-center justify-center border border-white/20 shadow-2xl">
+            <img src="/static/img/logo.png" alt="Logo" class="w-24 h-24 object-contain">
+          </div>
+        </div>
+
+        <!-- Stat cards floating -->
+        <div class="float1 absolute top-2 right-0 bg-white rounded-2xl p-4 shadow-xl w-44">
+          <div class="flex items-center gap-2 mb-1">
+            <div class="w-7 h-7 rounded-xl bg-emerald-100 flex items-center justify-center text-sm">👨‍🎓</div>
+            <p class="text-xs font-bold text-gray-500 uppercase">Siswa Aktif</p>
+          </div>
+          <p class="text-2xl font-black text-grad-green">{{ school.stats.siswa }}</p>
+        </div>
+
+        <div class="float2 absolute bottom-6 right-4 bg-white rounded-2xl p-4 shadow-xl w-40">
+          <div class="flex items-center gap-2 mb-1">
+            <div class="w-7 h-7 rounded-xl bg-yellow-100 flex items-center justify-center text-sm">👨‍🏫</div>
+            <p class="text-xs font-bold text-gray-500 uppercase">Pengajar</p>
+          </div>
+          <p class="text-2xl font-black text-grad-gold">{{ school.stats.guru }}</p>
+        </div>
+
+        <div class="float3 absolute top-16 left-0 bg-white rounded-2xl p-4 shadow-xl w-40">
+          <div class="flex items-center gap-2 mb-1">
+            <div class="w-7 h-7 rounded-xl bg-blue-100 flex items-center justify-center text-sm">🎓</div>
+            <p class="text-xs font-bold text-gray-500 uppercase">Alumni</p>
+          </div>
+          <p class="text-2xl font-black" style="background:linear-gradient(135deg,#3b82f6,#6366f1);-webkit-background-clip:text;-webkit-text-fill-color:transparent">{{ school.stats.alumni }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wave bottom -->
+  <div class="shape-divider">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 80" class="wave" style="fill:#f9fafb">
+      <path d="M0,64L60,58.7C120,53,240,43,360,48C480,53,600,75,720,74.7C840,75,960,53,1080,42.7C1200,32,1320,32,1380,32L1440,32L1440,80L1380,80C1320,80,1200,80,1080,80C960,80,840,80,720,80C600,80,480,80,360,80C240,80,120,80,60,80L0,80Z"/>
+    </svg>
+  </div>
+</section>
+
+<!-- ── STATS TICKER ── -->
+<div style="background:#f0fdf4;border-top:1px solid #d1fae5;border-bottom:1px solid #d1fae5" class="py-3 overflow-hidden">
+  <div class="marquee-track text-sm font-bold text-emerald-600">
+    {% set items = ['🎓 SMK Al-Inayah', '🏍️ Teknik Sepeda Motor', '🎨 Desain Komunikasi Visual', '📊 Akuntansi & Keuangan', '🛍️ Bisnis & Pemasaran', '👨‍🎓 1.100+ Siswa Aktif', '👨‍🏫 90+ Tenaga Pengajar', '📍 Rimbo Bujang, Tebo, Jambi', '✉️ smkalinayah@gmail.com', '📞 085788120417'] %}
+    {% for item in items %}<span class="whitespace-nowrap px-8 border-r border-emerald-200 last:border-0">{{ item }}</span>{% endfor %}
+    {% for item in items %}<span class="whitespace-nowrap px-8 border-r border-emerald-200 last:border-0">{{ item }}</span>{% endfor %}
+  </div>
+</div>
+
+<!-- ── JURUSAN ── -->
+<section id="jurusan" class="py-24 bg-gray-50">
+  <div class="max-w-6xl mx-auto px-4">
+    <div class="text-center mb-14 reveal">
+      <div class="badge-pill bg-emerald-100 text-emerald-700 mb-4">✦ Program Keahlian</div>
+      <h2 class="text-3xl md:text-4xl font-black text-gray-900 mb-3">
+        4 Jurusan <span class="text-grad-green">Unggulan</span>
+      </h2>
+      <p class="text-gray-500 max-w-md mx-auto text-sm">Pilih jurusan sesuai bakat dan minatmu untuk meraih karier impian</p>
+    </div>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      {% set card_colors = [
+        ('from-emerald-500 to-teal-600','bg-emerald-50','text-emerald-700','border-emerald-100','bg-emerald-100'),
+        ('from-purple-500 to-violet-600','bg-purple-50','text-purple-700','border-purple-100','bg-purple-100'),
+        ('from-blue-500 to-indigo-600','bg-blue-50','text-blue-700','border-blue-100','bg-blue-100'),
+        ('from-orange-500 to-amber-600','bg-orange-50','text-orange-700','border-orange-100','bg-orange-100'),
+      ] %}
+      {% for j in school.jurusan %}
+      {% set grad, lightbg, textcolor, bordercol, iconbg = card_colors[loop.index0] %}
+      <div class="jurusan-card bg-white rounded-3xl overflow-hidden border {{ bordercol }} shadow-sm reveal" style="transition-delay:{{ loop.index0 * 0.1 }}s">
+        <!-- Card header with gradient -->
+        <div class="h-28 bg-gradient-to-br {{ grad }} relative overflow-hidden flex items-center justify-center">
+          <div class="absolute inset-0 opacity-10" style="background:url('data:image/svg+xml,%3Csvg width=40 height=40 viewBox=0 0 40 40 xmlns=http://www.w3.org/2000/svg%3E%3Cg fill=%23fff fill-opacity=1 fill-rule=evenodd%3E%3Ccircle cx=20 cy=20 r=2/%3E%3C/g%3E%3C/svg%3E')"></div>
+          <div class="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center">
+            <img src="{{ j.logo }}" alt="{{ j.singkat }}" class="w-12 h-12 object-contain">
+          </div>
+        </div>
+        <div class="p-5">
+          <div class="inline-block px-2.5 py-1 rounded-lg text-xs font-black {{ textcolor }} {{ lightbg }} mb-2">{{ j.singkat }}</div>
+          <h3 class="font-black text-gray-900 text-sm leading-snug mb-2">{{ j.nama }}</h3>
+          <p class="text-gray-500 text-xs leading-relaxed mb-4">{{ j.desc }}</p>
+          <a href="https://wa.me/{{ school.wa }}?text=Halo, saya ingin tahu lebih lanjut tentang jurusan {{ j.nama }} di {{ school.nama }}" target="_blank"
+            class="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold text-white transition-all bg-gradient-to-r {{ grad }} hover:opacity-90">
+            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.117.549 4.107 1.51 5.845L.036 23.737a.5.5 0 00.61.637l6.11-1.597A11.93 11.93 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.792 9.792 0 01-5.028-1.385l-.36-.214-3.733.977.993-3.63-.235-.374A9.79 9.79 0 012.182 12C2.182 6.57 6.57 2.182 12 2.182S21.818 6.57 21.818 12 17.43 21.818 12 21.818z"/></svg>
+            Tanya via WhatsApp
+          </a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ── STATS BAND ── -->
+<section style="background:linear-gradient(135deg,#064e3b,#065f46,#047857)">
+  <div class="max-w-6xl mx-auto px-4 py-16">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+      {% set bands = [('🎓','Tahun Berdiri',school.tahun_berdiri,'Mulai beroperasi'),('👨‍🎓','Siswa Aktif',school.stats.siswa,'Peserta didik'),('👨‍🏫','Tenaga Pengajar',school.stats.guru,'Guru & ustadz'),('🌟','Alumni',school.stats.alumni,'Lulusan terbaik')] %}
+      {% for icon, label, val, sub in bands %}
+      <div class="stat-card text-center reveal" style="transition-delay:{{ loop.index0 * 0.1 }}s">
+        <div class="text-4xl mb-3">{{ icon }}</div>
+        <p class="text-3xl md:text-4xl font-black text-white mb-1">{{ val }}</p>
+        <p class="text-emerald-200 text-sm font-bold mb-0.5">{{ label }}</p>
+        <p class="text-emerald-400/60 text-xs">{{ sub }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ── VISI MISI ── -->
+<section id="visi-misi" class="py-24 bg-white">
+  <div class="max-w-6xl mx-auto px-4">
+    <div class="text-center mb-14 reveal">
+      <div class="badge-pill bg-blue-100 text-blue-700 mb-4">✦ Visi & Misi</div>
+      <h2 class="text-3xl md:text-4xl font-black text-gray-900 mb-3">
+        Komitmen <span class="text-grad-green">Kami</span> untuk Siswa
+      </h2>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-8 items-start">
+      <!-- Visi -->
+      <div class="reveal">
+        <div class="rounded-3xl p-8 h-full" style="background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:2px solid #bbf7d0">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-500 flex items-center justify-center text-xl mb-5 shadow-lg shadow-emerald-200">🎯</div>
+          <h3 class="text-xl font-black text-emerald-900 mb-4">Visi Sekolah</h3>
+          <div class="rounded-2xl bg-white p-5 border border-emerald-100 shadow-sm">
+            <p class="text-gray-700 text-sm leading-relaxed italic font-medium">
+              "{{ school.visi }}"
+            </p>
+          </div>
+          <div class="mt-5 flex items-center gap-3 pt-4 border-t border-emerald-200">
+            <img src="/static/img/logo.png" alt="Logo" class="w-10 h-10 object-contain">
+            <div>
+              <p class="text-xs font-black text-emerald-800">{{ school.nama }}</p>
+              <p class="text-xs text-emerald-600">Berdiri {{ school.tahun_berdiri }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Misi -->
+      <div class="reveal" style="transition-delay:0.15s">
+        <div class="rounded-3xl p-8" style="background:linear-gradient(135deg,#eff6ff,#dbeafe);border:2px solid #bfdbfe">
+          <div class="w-12 h-12 rounded-2xl bg-blue-500 flex items-center justify-center text-xl mb-5 shadow-lg shadow-blue-200">🚀</div>
+          <h3 class="text-xl font-black text-blue-900 mb-4">Misi Sekolah</h3>
+          <div class="space-y-3">
+            {% for m in school.misi %}
+            <div class="misi-item bg-white rounded-r-2xl pl-4 py-3 pr-4 border border-blue-100">
+              <div class="flex items-start gap-3">
+                <div class="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center text-xs font-black text-blue-600 flex-shrink-0 mt-0.5">{{ loop.index }}</div>
+                <p class="text-gray-700 text-xs leading-relaxed">{{ m }}</p>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FASILITAS ── -->
+<section id="fasilitas" class="py-24" style="background:linear-gradient(180deg,#f9fafb,#f0fdf4)">
+  <div class="max-w-6xl mx-auto px-4">
+    <div class="text-center mb-14 reveal">
+      <div class="badge-pill bg-yellow-100 text-yellow-700 mb-4">✦ Sarana & Prasarana</div>
+      <h2 class="text-3xl md:text-4xl font-black text-gray-900 mb-3">
+        Fasilitas <span class="text-grad-gold">Lengkap</span>
+      </h2>
+      <p class="text-gray-500 max-w-md mx-auto text-sm">Mendukung proses belajar mengajar yang optimal dan menyenangkan</p>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-10">
+      {% set fas_colors = ['bg-emerald-100 text-emerald-800 border-emerald-200','bg-blue-100 text-blue-800 border-blue-200','bg-purple-100 text-purple-800 border-purple-200','bg-orange-100 text-orange-800 border-orange-200','bg-pink-100 text-pink-800 border-pink-200','bg-teal-100 text-teal-800 border-teal-200','bg-indigo-100 text-indigo-800 border-indigo-200','bg-amber-100 text-amber-800 border-amber-200'] %}
+      {% for f in school.fasilitas %}
+      <div class="fas-card bg-white rounded-2xl p-5 text-center border {{ fas_colors[loop.index0 % 8] }} shadow-sm reveal cursor-default"
+        style="transition-delay:{{ loop.index0 * 0.07 }}s">
+        <div class="text-3xl mb-2">{{ f.icon }}</div>
+        <p class="text-xs font-bold leading-tight">{{ f.nama }}</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Foto sekolah -->
+    <div class="grid md:grid-cols-2 gap-5 reveal">
+      <div class="rounded-3xl overflow-hidden shadow-lg group">
+        <div class="relative overflow-hidden h-56">
+          <img src="/static/img/gedung.jpg" alt="Gedung" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+          <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+          <div class="absolute bottom-4 left-4">
+            <p class="text-white font-bold text-sm">Gedung {{ school.nama }}</p>
+            <p class="text-white/70 text-xs">{{ school.alamat|truncate(50) }}</p>
+          </div>
+        </div>
+      </div>
+      <div class="rounded-3xl overflow-hidden shadow-lg group">
+        <div class="relative overflow-hidden h-56">
+          <img src="/static/img/kegiatan1.jpg" alt="Kegiatan" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+          <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+          <div class="absolute bottom-4 left-4">
+            <p class="text-white font-bold text-sm">Kegiatan Siswa</p>
+            <p class="text-white/70 text-xs">Aktif & Berprestasi</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── CTA ── -->
+<section id="kontak">
+  <!-- Wave top -->
+  <div style="background:linear-gradient(180deg,#f0fdf4,transparent)">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 60" style="fill:#064e3b;display:block">
+      <path d="M0,32L60,37.3C120,43,240,53,360,53.3C480,53,600,43,720,37.3C840,32,960,32,1080,37.3C1200,43,1320,53,1380,58.7L1440,64L1440,60L1380,60C1320,60,1200,60,1080,60C960,60,840,60,720,60C600,60,480,60,360,60C240,60,120,60,60,60L0,60Z"/>
+    </svg>
+  </div>
+  <div class="py-20 text-white" style="background:#064e3b">
+    <div class="max-w-4xl mx-auto px-4 text-center reveal">
+      <img src="/static/img/logo.png" alt="Logo" class="w-20 h-20 object-contain mx-auto mb-6">
+      <h2 class="text-3xl md:text-5xl font-black mb-4">
+        Siap Bergabung?<br>
+        <span class="text-yellow-300">Daftar Sekarang!</span>
+      </h2>
+      <p class="text-emerald-200 text-sm md:text-base mb-10 max-w-lg mx-auto leading-relaxed">
+        Jadilah bagian dari keluarga besar {{ school.nama }}. Raih masa depan cerah dengan pendidikan berbasis IPTEK dan IMTAQ.
+      </p>
+
+      <div class="flex flex-col sm:flex-row gap-4 justify-center mb-12">
+        <a href="https://wa.me/{{ school.wa }}?text=Halo, saya ingin mendaftar di {{ school.nama }}" target="_blank"
+          class="btn-shine px-8 py-4 rounded-2xl font-black text-emerald-900 flex items-center justify-center gap-2"
+          style="background:linear-gradient(135deg,#fbbf24,#f59e0b);box-shadow:0 8px 24px rgba(251,191,36,0.35)">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.117.549 4.107 1.51 5.845L.036 23.737a.5.5 0 00.61.637l6.11-1.597A11.93 11.93 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.792 9.792 0 01-5.028-1.385l-.36-.214-3.733.977.993-3.63-.235-.374A9.79 9.79 0 012.182 12C2.182 6.57 6.57 2.182 12 2.182S21.818 6.57 21.818 12 17.43 21.818 12 21.818z"/></svg>
+          Chat WhatsApp Sekarang
+        </a>
+        <a href="mailto:{{ school.email }}"
+          class="px-8 py-4 rounded-2xl font-bold text-sm text-white border-2 border-white/30 hover:bg-white/10 transition flex items-center justify-center gap-2">
+          ✉️ {{ school.email }}
+        </a>
+      </div>
+
+      <!-- Info cards -->
+      <div class="grid sm:grid-cols-3 gap-4">
+        <div class="rounded-2xl p-5 text-left" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12)">
+          <div class="text-2xl mb-2">📍</div>
+          <p class="text-emerald-300 text-xs font-bold uppercase mb-1">Alamat</p>
+          <p class="text-white text-xs leading-relaxed">{{ school.alamat }}</p>
+        </div>
+        <div class="rounded-2xl p-5 text-left" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12)">
+          <div class="text-2xl mb-2">📞</div>
+          <p class="text-emerald-300 text-xs font-bold uppercase mb-1">Telepon / WA</p>
+          <p class="text-white text-sm font-bold">{{ school.telepon }}</p>
+        </div>
+        <div class="rounded-2xl p-5 text-left" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12)">
+          <div class="text-2xl mb-2">✉️</div>
+          <p class="text-emerald-300 text-xs font-bold uppercase mb-1">Email</p>
+          <p class="text-white text-xs font-bold break-all">{{ school.email }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer style="background:#042f1f;border-top:1px solid rgba(255,255,255,0.05)" class="py-8">
+  <div class="max-w-6xl mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <img src="/static/img/logo.png" alt="{{ school.nama }}" class="w-9 h-9 object-contain">
+      <div>
+        <p class="font-black text-white text-sm">{{ school.nama }}</p>
+        <p class="text-emerald-700 text-xs italic">{{ school.tagline }}</p>
+      </div>
+    </div>
+    <div class="flex gap-6 text-xs text-emerald-800 font-semibold">
+      <a href="#jurusan" class="hover:text-emerald-400 transition">Jurusan</a>
+      <a href="#visi-misi" class="hover:text-emerald-400 transition">Visi & Misi</a>
+      <a href="#fasilitas" class="hover:text-emerald-400 transition">Fasilitas</a>
+      <a href="#kontak" class="hover:text-emerald-400 transition">Kontak</a>
+    </div>
+    <p class="text-xs text-emerald-900">© 2025 {{ school.nama }}</p>
+  </div>
+</footer>
+
+<script>
+// Reveal on scroll
+const obs = new IntersectionObserver(e => e.forEach(i => { if (i.isIntersecting) i.target.classList.add('visible'); }), { threshold: 0.08 });
+document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+// Smooth scroll
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    const t = document.querySelector(a.getAttribute('href'));
+    if (t) { e.preventDefault(); t.scrollIntoView({ behavior: 'smooth' }); }
+  });
+});
+
+// Navbar shadow on scroll
+window.addEventListener('scroll', () => {
+  document.getElementById('navbar').style.boxShadow = window.scrollY > 20
+    ? '0 4px 24px rgba(0,0,0,0.1)' : '0 2px 20px rgba(0,0,0,0.08)';
+});
+</script>
+</body>
+</html>

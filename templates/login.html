@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login — SMK Al-Inayah</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Plus Jakarta Sans', sans-serif; }
+  body {
+    background: linear-gradient(135deg, #064e3b 0%, #065f46 30%, #047857 60%, #059669 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  body::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  }
+  .login-card {
+    background: white;
+    border-radius: 24px;
+    padding: 40px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    max-width: 420px;
+    width: 100%;
+    position: relative;
+    z-index: 1;
+  }
+  .form-input {
+    width: 100%;
+    padding: 14px 16px;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    font-size: 15px;
+    outline: none;
+    transition: all 0.2s;
+  }
+  .form-input:focus {
+    border-color: #059669;
+    box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.1);
+  }
+  .btn-login {
+    width: 100%;
+    background: linear-gradient(135deg, #059669, #10b981);
+    color: white;
+    padding: 14px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 15px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .btn-login:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 24px rgba(5, 150, 105, 0.3);
+  }
+</style>
+</head>
+<body>
+
+<div class="login-card">
+  <div style="text-align:center;margin-bottom:32px;">
+    <div style="width:70px;height:70px;background:linear-gradient(135deg,#059669,#10b981);border-radius:16px;display:flex;align-items:center;justify-content:center;color:white;font-weight:800;font-size:28px;margin:0 auto 16px;">
+      SA
+    </div>
+    <h1 style="font-size:24px;font-weight:800;color:#0f172a;margin-bottom:4px;">SMK Al-Inayah</h1>
+    <p style="font-size:14px;color:#64748b;">Sistem Absensi Guru</p>
+  </div>
+
+  {% if err %}
+  <div style="background:#fee2e2;border:2px solid #fca5a5;border-radius:12px;padding:12px 16px;margin-bottom:20px;">
+    <div style="font-size:13px;color:#dc2626;font-weight:600;">⚠️ {{ err }}</div>
+  </div>
+  {% endif %}
+
+  <form method="post" action="/login">
+    <div style="margin-bottom:16px;">
+      <label style="font-size:13px;font-weight:600;color:#475569;margin-bottom:8px;display:block;">Username</label>
+      <input name="username" type="text" required class="form-input" placeholder="Masukkan username" autofocus>
+    </div>
+
+    <div style="margin-bottom:24px;">
+      <label style="font-size:13px;font-weight:600;color:#475569;margin-bottom:8px;display:block;">Password</label>
+      <input name="password" type="password" required class="form-input" placeholder="Masukkan password">
+    </div>
+
+    <button type="submit" class="btn-login">Masuk Sistem</button>
+
+    <div style="margin-top:20px;text-align:center;font-size:12px;color:#94a3b8;">
+      Default: <strong>admin / admin123</strong>
+    </div>
+  </form>
+
+  <div style="margin-top:32px;padding-top:24px;border-top:1px solid #e2e8f0;text-align:center;">
+    <a href="/" style="text-decoration:none;color:#059669;font-weight:600;font-size:13px;">
+      ← Kembali ke Halaman Utama
+    </a>
+  </div>
+</div>
+
+</body>
+</html>

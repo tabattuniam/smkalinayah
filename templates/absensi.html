@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Input Absensi — SMK Al-Inayah{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:24px;">
+  <h1 style="font-size:28px;font-weight:800;color:#0f172a;">Input Absensi Guru</h1>
+  <p style="font-size:14px;color:#64748b;">Catat kehadiran guru harian</p>
+</div>
+
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
+  <form method="get" style="display:flex;align-items:center;gap:8px;">
+    <input type="date" name="tanggal" value="{{ tanggal }}" onchange="this.form.submit()"
+      style="border:2px solid #d1fae5;border-radius:10px;padding:8px 12px;font-size:14px;color:#064e3b;background:#f0fdf4;outline:none;font-weight:600;">
+  </form>
+  <button onclick="document.getElementById('modal-tambah').style.display='flex'" class="btn-primary">
+    + Tambah Absensi
+  </button>
+</div>
+
+<!-- Daftar Absensi -->
+<div class="card">
+  <h3 style="font-size:16px;font-weight:700;color:#0f172a;margin-bottom:16px;">📋 Absensi Tanggal {{ tanggal }}</h3>
+  
+  {% if absensi_list %}
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead>
+        <tr style="border-bottom:2px solid #e7f3e8;background:#f9fdf9;">
+          <th style="text-align:left;padding:10px;color:#64748b;font-weight:600;">Guru</th>
+          <th style="text-align:left;padding:10px;color:#64748b;font-weight:600;">Jurusan</th>
+          <th style="text-align:center;padding:10px;color:#64748b;font-weight:600;">Jam Masuk</th>
+          <th style="text-align:center;padding:10px;color:#64748b;font-weight:600;">Jam Keluar</th>
+          <th style="text-align:center;padding:10px;color:#64748b;font-weight:600;">Status</th>
+          <th style="text-align:left;padding:10px;color:#64748b;font-weight:600;">Keterangan</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in absensi_list %}
+        <tr style="border-bottom:1px solid #f0f4f0;">
+          <td style="padding:10px;">
+            <div style="font-weight:600;color:#0f172a;">{{ a.guru_nama }}</div>
+            <div style="font-size:11px;color:#94a3b8;">{{ a.nip or '-' }}</div>
+          </td>
+          <td style="padding:10px;">
+            <span class="badge" style="background:#f0fdf4;color:#059669;">{{ a.jurusan_kode or '-' }}</span>
+          </td>
+          <td style="padding:10px;text-align:center;font-weight:600;color:#475569;">
+            {{ a.jam_masuk or '-' }}
+          </td>
+          <td style="padding:10px;text-align:center;font-weight:600;color:#475569;">
+            {{ a.jam_keluar or '-' }}
+          </td>
+          <td style="padding:10px;text-align:center;">
+            {% set st = status_label.get(a.status, ('', a.status, 'bg-gray-100 text-gray-800')) %}
+            <span class="badge {{ st[2] }}">{{ st[0] }} {{ st[1] }}</span>
+          </td>
+          <td style="padding:10px;font-size:12px;color:#64748b;">
+            {{ a.keterangan or '-' }}
+          </td>
+          <td style="padding:10px;">
+            <form method="post" action="/absensi/{{ a.id }}/hapus" onsubmit="return confirm('Hapus absensi ini?')">
+              <button class="btn-danger" style="padding:6px 12px;font-size:12px;">🗑️ Hapus</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:40px;color:#94a3b8;">
+    <div style="font-size:48px;margin-bottom:12px;">📋</div>
+    <p style="font-size:14px;">Belum ada absensi untuk tanggal {{ tanggal }}</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Modal Tambah Absensi -->
+<div id="modal-tambah" class="modal-overlay" style="display:none;">
+  <div style="background:#fff;border-radius:20px;width:100%;max-width:500px;padding:28px;max-height:90vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <h3 style="font-size:18px;font-weight:700;color:#0f172a;">✅ Input Absensi Guru</h3>
+      <button onclick="document.getElementById('modal-tambah').style.display='none'" style="background:none;border:none;font-size:24px;cursor:pointer;color:#94a3b8;">✕</button>
+    </div>
+    
+    <form method="post" action="/absensi/tambah">
+      <div style="display:grid;gap:14px;">
+        
+        <div>
+          <label class="form-label">Tanggal *</label>
+          <input name="tanggal" type="date" required class="form-input" value="{{ tanggal }}">
+        </div>
+
+        <div>
+          <label class="form-label">Pilih Guru *</label>
+          <select name="guru_id" required class="form-input">
+            <option value="">-- Pilih Guru --</option>
+            {% for g in guru_list %}
+            <option value="{{ g.id }}">{{ g.nama }} ({{ g.jurusan_kode or '-' }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div>
+            <label class="form-label">Jam Masuk</label>
+            <input name="jam_masuk" type="time" class="form-input">
+          </div>
+          <div>
+            <label class="form-label">Jam Keluar</label>
+            <input name="jam_keluar" type="time" class="form-input">
+          </div>
+        </div>
+
+        <div>
+          <label class="form-label">Status Kehadiran *</label>
+          <select name="status" required class="form-input">
+            <option value="hadir">🟢 Hadir</option>
+            <option value="izin">🟡 Izin</option>
+            <option value="sakit">🔵 Sakit</option>
+            <option value="alpha">🔴 Alpha</option>
+            <option value="terlambat">🟠 Terlambat</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="form-label">Keterangan</label>
+          <textarea name="keterangan" rows="3" class="form-input" placeholder="Catatan tambahan (opsional)"></textarea>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:8px;">
+          <button type="button" onclick="document.getElementById('modal-tambah').style.display='none'" class="btn-secondary" style="flex:1;">
+            Batal
+          </button>
+          <button type="submit" class="btn-primary" style="flex:2;">
+            💾 Simpan Absensi
+          </button>
+        </div>
+
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

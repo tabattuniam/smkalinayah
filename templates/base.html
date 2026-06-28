@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}SMK Al-Inayah{% endblock %}</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Plus Jakarta Sans', sans-serif; }
+  .bg-primary { background: linear-gradient(135deg, #064e3b 0%, #065f46 30%, #047857 60%, #059669 100%); }
+  .text-primary { color: #059669; }
+  .btn-primary {
+    background: linear-gradient(135deg, #059669, #10b981);
+    color: white;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(5, 150, 105, 0.3);
+  }
+  .btn-secondary {
+    background: #f1f5f9;
+    color: #475569;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-secondary:hover {
+    background: #e2e8f0;
+  }
+  .btn-danger {
+    background: #fee2e2;
+    color: #dc2626;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+  }
+  .btn-danger:hover {
+    background: #fecaca;
+  }
+  .card {
+    background: white;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  }
+  .stat-card {
+    background: white;
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    transition: all 0.3s;
+  }
+  .stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+  }
+  .form-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 6px;
+    display: block;
+  }
+  .form-input {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    font-size: 14px;
+    outline: none;
+    transition: all 0.2s;
+  }
+  .form-input:focus {
+    border-color: #059669;
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.1);
+  }
+  .badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 20px;
+  }
+  nav {
+    background: white;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+</style>
+{% block extra_css %}{% endblock %}
+</head>
+<body style="background:#f8fafc;">
+
+{% block nav %}
+<nav>
+  <div style="max-width:1280px;margin:0 auto;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div style="width:40px;height:40px;background:linear-gradient(135deg,#059669,#10b981);border-radius:10px;display:flex;align-items:center;justify-content:center;color:white;font-weight:800;font-size:16px;">
+        SA
+      </div>
+      <div>
+        <div style="font-size:16px;font-weight:800;color:#0f172a;">SMK Al-Inayah</div>
+        <div style="font-size:11px;color:#64748b;">Sistem Absensi Guru</div>
+      </div>
+    </div>
+    
+    <div style="display:flex;align-items:center;gap:20px;">
+      <a href="/dashboard" style="text-decoration:none;color:#475569;font-weight:600;font-size:14px;transition:color 0.2s;" 
+         onmouseover="this.style.color='#059669'" onmouseout="this.style.color='#475569'">
+        📊 Dashboard
+      </a>
+      <a href="/absensi" style="text-decoration:none;color:#475569;font-weight:600;font-size:14px;transition:color 0.2s;"
+         onmouseover="this.style.color='#059669'" onmouseout="this.style.color='#475569'">
+        ✅ Absensi
+      </a>
+      <a href="/guru" style="text-decoration:none;color:#475569;font-weight:600;font-size:14px;transition:color 0.2s;"
+         onmouseover="this.style.color='#059669'" onmouseout="this.style.color='#475569'">
+        👥 Guru
+      </a>
+      <a href="/laporan" style="text-decoration:none;color:#475569;font-weight:600;font-size:14px;transition:color 0.2s;"
+         onmouseover="this.style.color='#059669'" onmouseout="this.style.color='#475569'">
+        📋 Laporan
+      </a>
+      <a href="/logout" style="text-decoration:none;color:#dc2626;font-weight:600;font-size:14px;">
+        🚪 Keluar
+      </a>
+    </div>
+  </div>
+</nav>
+{% endblock %}
+
+<div style="max-width:1280px;margin:0 auto;padding:24px;">
+  {% block content %}{% endblock %}
+</div>
+
+{% block extra_js %}{% endblock %}
+
+</body>
+</html>
