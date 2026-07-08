@@ -1,25 +1,81 @@
 """SMK Alinayah — Sistem Absensi Guru & Portal Sekolah."""
 from __future__ import annotations
 
+import base64
+import io
 import json
+import secrets
+import uuid
 from datetime import datetime
 from pathlib import Path
+from typing import Optional
 
-from fastapi import FastAPI, Request, Form, Cookie
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+import qrcode
+import requests
+from fastapi import FastAPI, Request, Form, Cookie, Response, UploadFile, File
+from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from storage import Storage
 
+# ── Config ─────────────────────────────────────────────────────────────────────
+
+DB_PATH  = str(Path(__file__).parent / "data" / "smkalinayah.db")
+CFG_PATH = Path(__file__).parent / "data" / "config.json"
+
+db = Storage(DB_PATH)
+
+def _load_cfg() -> dict:
+    if CFG_PATH.exists():
+        return json.loads(CFG_PATH.read_text())
+    return {}
+
+def _save_cfg(cfg: dict):
+    CFG_PATH.parent.mkdir(exist_ok=True)
+    CFG_PATH.write_text(json.dumps(cfg, indent=2, ensure_ascii=False))
+
+# ── WA helper ──────────────────────────────────────────────────────────────────
+
+def _normalize_wa(nomor: str) -> str:
+    n = "".join(c for c in nomor if c.isdigit())
+    if n.startswith("0"):
+        n = "62" + n[1:]
+    return n
+
+def send_wa(nomor: str, pesan: str) -> tuple[bool, str]:
+    cfg = _load_cfg()
+    wa_url   = cfg.get("wa_url", "")
+    wa_token = cfg.get("wa_token", "")
+    if not wa_url or not wa_token:
+        return False, "WA belum dikonfigurasi"
+    if not nomor:
+        return False, "Nomor kosong"
+    try:
+        r = requests.post(
+            f"{wa_url}/chat/send/text",
+            json={"phone": _normalize_wa(nomor), "body": pesan},
+            headers={"Token": wa_token},
+            timeout=8,
+        )
+        data = r.json()
+        if data.get("success") or data.get("code") == 200:
+            return True, ""
+        return False, data.get("message", str(data))
+    except Exception as e:
+        return False, str(e)
+
+# ── App ────────────────────────────────────────────────────────────────────────
+
 class NeedLogin(Exception):
     pass
 
-DB_PATH = str(Path(__file__).parent / "data" / "smkalinayah.db")
-db = Storage(DB_PATH)
+UPLOADS_DIR = Path(__file__).parent / "data" / "uploads"
+UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(title="SMK Al-Inayah")
 app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
+app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
 tpl = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 
 @app.exception_handler(NeedLogin)
@@ -49,51 +105,35 @@ SCHOOL = {
         "ustadz": "50+",
     },
     "jurusan": [
-        {
-            "nama": "Teknik Sepeda Motor",
-            "singkat": "TSM",
-            "logo": "/static/img/tsm.png",
-            "desc": "Menguasai teknologi otomotif sepeda motor modern, mulai dari mesin konvensional hingga kendaraan bermotor terkini.",
-        },
-        {
-            "nama": "Desain Komunikasi Visual",
-            "singkat": "DKV",
-            "logo": "/static/img/dkv.png",
-            "desc": "Mengembangkan kreativitas di bidang desain grafis, fotografi, videografi, dan komunikasi visual digital.",
-        },
-        {
-            "nama": "Akuntansi & Keuangan",
-            "singkat": "AK",
-            "logo": "/static/img/ak.png",
-            "desc": "Mempersiapkan ahli keuangan yang kompeten di bidang akuntansi, perpajakan, dan laporan keuangan.",
-        },
-        {
-            "nama": "Bisnis & Pemasaran",
-            "singkat": "BDP",
-            "logo": "/static/img/pemasaran.png",
-            "desc": "Mengembangkan jiwa wirausaha dan kemampuan pemasaran digital di era ekonomi modern.",
-        },
+        {"nama": "Teknik Sepeda Motor",   "singkat": "TSM", "logo": "/static/img/tsm.png",
+         "desc": "Menguasai teknologi otomotif sepeda motor modern."},
+        {"nama": "Desain Komunikasi Visual", "singkat": "DKV", "logo": "/static/img/dkv.png",
+         "desc": "Mengembangkan kreativitas di bidang desain grafis dan videografi."},
+        {"nama": "Akuntansi & Keuangan", "singkat": "AK",  "logo": "/static/img/ak.png",
+         "desc": "Mempersiapkan ahli keuangan yang kompeten."},
+        {"nama": "Bisnis & Pemasaran",   "singkat": "BDP", "logo": "/static/img/pemasaran.png",
+         "desc": "Mengembangkan jiwa wirausaha dan kemampuan pemasaran digital."},
     ],
     "fasilitas": [
         {"nama": "Perpustakaan Digital", "icon": "📚"},
         {"nama": "Bengkel Sepeda Motor", "icon": "🔧"},
-        {"nama": "Studio DKV", "icon": "🎨"},
-        {"nama": "Lab Akuntansi", "icon": "💻"},
-        {"nama": "Lapangan Olahraga", "icon": "⚽"},
-        {"nama": "Musholla", "icon": "🕌"},
-        {"nama": "Aula Serbaguna", "icon": "🏛️"},
-        {"nama": "Kantin Sekolah", "icon": "🍽️"},
+        {"nama": "Studio DKV",           "icon": "🎨"},
+        {"nama": "Lab Akuntansi",        "icon": "💻"},
+        {"nama": "Lapangan Olahraga",    "icon": "⚽"},
+        {"nama": "Musholla",             "icon": "🕌"},
+        {"nama": "Aula Serbaguna",       "icon": "🏛️"},
+        {"nama": "Kantin Sekolah",       "icon": "🍽️"},
     ],
 }
 
 SESSIONS: dict[str, dict] = {}
 
 STATUS_LABEL = {
-    "hadir": ("🟢", "Hadir", "bg-green-100 text-green-800"),
-    "izin": ("🟡", "Izin", "bg-yellow-100 text-yellow-800"),
-    "sakit": ("🔵", "Sakit", "bg-blue-100 text-blue-800"),
-    "alpha": ("🔴", "Alpha", "bg-red-100 text-red-800"),
-    "terlambat": ("🟠", "Terlambat", "bg-orange-100 text-orange-800"),
+    "hadir":    ("🟢", "Hadir",     "bg-green-100 text-green-800"),
+    "izin":     ("🟡", "Izin",      "bg-yellow-100 text-yellow-800"),
+    "sakit":    ("🔵", "Sakit",     "bg-blue-100 text-blue-800"),
+    "alpha":    ("🔴", "Alpha",     "bg-red-100 text-red-800"),
+    "terlambat":("🟠", "Terlambat", "bg-orange-100 text-orange-800"),
 }
 
 def require_login(request: Request) -> dict:
@@ -107,7 +147,7 @@ def _ctx(request: Request, **kw) -> dict:
     now = datetime.now()
     return {"request": request, "now": now, "school": SCHOOL, "status_label": STATUS_LABEL, **kw}
 
-# ── Landing Page ───────────────────────────────────────────────────────────────
+# ── Landing ────────────────────────────────────────────────────────────────────
 
 @app.get("/", response_class=HTMLResponse)
 async def landing(request: Request):
@@ -124,7 +164,6 @@ async def login_post(request: Request, username: str = Form(...), password: str 
     user = db.login(username, password)
     if not user:
         return RedirectResponse("/login?err=Username+atau+password+salah", status_code=302)
-    import secrets
     token = secrets.token_hex(24)
     SESSIONS[token] = user
     resp = RedirectResponse("/dashboard", status_code=302)
@@ -147,17 +186,16 @@ async def dashboard(request: Request, tanggal: str = ""):
     now = datetime.now()
     if not tanggal:
         tanggal = now.strftime("%Y-%m-%d")
-    
-    stats = db.get_dashboard_stats(tanggal)
-    absensi_list = db.list_absensi(tanggal)
-    jurusan_list = db.list_jurusan()
-    
+    stats         = db.get_dashboard_stats(tanggal)
+    absensi_list  = db.list_absensi(tanggal)
+    jurusan_list  = db.list_jurusan()
+    jadwal_hari   = db.get_dashboard_jadwal(tanggal)
     return tpl.TemplateResponse(request=request, name="dashboard.html", context=_ctx(
         request, user=user, stats=stats, absensi_list=absensi_list,
-        jurusan_list=jurusan_list, tanggal=tanggal
+        jurusan_list=jurusan_list, tanggal=tanggal, jadwal_hari=jadwal_hari
     ))
 
-# ── Absensi ────────────────────────────────────────────────────────────────────
+# ── Absensi (admin) ────────────────────────────────────────────────────────────
 
 @app.get("/absensi", response_class=HTMLResponse)
 async def absensi_page(request: Request, tanggal: str = ""):
@@ -165,10 +203,8 @@ async def absensi_page(request: Request, tanggal: str = ""):
     now = datetime.now()
     if not tanggal:
         tanggal = now.strftime("%Y-%m-%d")
-    
     absensi_list = db.list_absensi(tanggal)
-    guru_list = db.list_guru()
-    
+    guru_list    = db.list_guru()
     return tpl.TemplateResponse(request=request, name="absensi.html", context=_ctx(
         request, user=user, absensi_list=absensi_list,
         guru_list=guru_list, tanggal=tanggal
@@ -189,14 +225,125 @@ async def absensi_hapus(request: Request, aid: int):
     db.delete_absensi(aid)
     return RedirectResponse("/absensi", status_code=302)
 
+# ── A: Absen Mandiri (public) ──────────────────────────────────────────────────
+
+@app.get("/absen", response_class=HTMLResponse)
+async def absen_mandiri(request: Request, t: str = "", ok: str = "", err: str = ""):
+    now        = datetime.now()
+    hari       = ["Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"][now.weekday()]
+    guru_list  = db.list_guru()
+    guru_token = db.get_guru_by_token(t) if t else None
+    # jadwal hari ini untuk guru yang scan QR
+    jadwal_token = db.get_jadwal_guru_hari(guru_token["id"], hari) if guru_token else []
+    return tpl.TemplateResponse(request=request, name="absen_mandiri.html", context=_ctx(
+        request, guru_list=guru_list, guru_token=guru_token, token=t,
+        ok=ok, err=err, hari=hari, jadwal_token=jadwal_token
+    ))
+
+@app.post("/absen")
+async def absen_mandiri_post(request: Request,
+    mode: str = Form("pin"),
+    guru_id: int = Form(0),
+    pin: str = Form(""),
+    token: str = Form(""),
+    status: str = Form("hadir"),
+    keterangan: str = Form(""),
+    foto: UploadFile = File(None)):
+
+    now     = datetime.now()
+    tanggal = now.strftime("%Y-%m-%d")
+    jam     = now.strftime("%H:%M")
+    hari    = ["Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"][now.weekday()]
+
+    # Identifikasi guru
+    guru = None
+    if mode == "qr" and token:
+        guru = db.get_guru_by_token(token)
+        if not guru:
+            return RedirectResponse("/absen?err=QR+tidak+valid", status_code=302)
+    elif mode == "pin" and pin:
+        guru = db.get_guru_by_pin(pin.strip())
+        if not guru:
+            return RedirectResponse("/absen?err=PIN+salah+atau+tidak+ditemukan", status_code=302)
+    elif guru_id:
+        guru = db.get_guru(guru_id)
+        if not guru:
+            return RedirectResponse("/absen?err=Guru+tidak+ditemukan", status_code=302)
+        if not pin or guru.get("pin") != pin.strip():
+            return RedirectResponse("/absen?err=PIN+salah", status_code=302)
+    else:
+        return RedirectResponse("/absen?err=Pilih+nama+guru+dan+masukkan+PIN", status_code=302)
+
+    # Terlambat hanya berlaku jika status hadir
+    if status == "hadir":
+        jam_pertama = db.get_jam_pertama_guru(guru["id"], hari)
+        batas = jam_pertama if jam_pertama else "07:30"
+        if jam > batas:
+            status = "terlambat"
+
+    # Simpan & kompres foto jika ada
+    foto_path = ""
+    if foto and foto.filename:
+        ext = Path(foto.filename).suffix.lower()
+        if ext in (".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"):
+            content = await foto.read()
+            if 0 < len(content) <= 15 * 1024 * 1024:  # max 15MB input
+                try:
+                    from PIL import Image, ExifTags
+                    img = Image.open(io.BytesIO(content))
+                    # Koreksi orientasi dari EXIF (foto kamera HP sering terbalik)
+                    try:
+                        for key, val in ExifTags.TAGS.items():
+                            if val == "Orientation":
+                                exif = img._getexif()
+                                if exif and key in exif:
+                                    orientation = exif[key]
+                                    rotations = {3: 180, 6: 270, 8: 90}
+                                    if orientation in rotations:
+                                        img = img.rotate(rotations[orientation], expand=True)
+                                break
+                    except Exception:
+                        pass
+                    # Konversi ke RGB (bisa RGBA dari PNG)
+                    if img.mode not in ("RGB", "L"):
+                        img = img.convert("RGB")
+                    # Resize max 1024px di sisi terpanjang
+                    img.thumbnail((1024, 1024), Image.LANCZOS)
+                    buf = io.BytesIO()
+                    img.save(buf, format="JPEG", quality=72, optimize=True)
+                    fname = f"{tanggal}_{guru['id']}_{uuid.uuid4().hex[:8]}.jpg"
+                    (UPLOADS_DIR / fname).write_bytes(buf.getvalue())
+                    foto_path = fname
+                except Exception:
+                    pass  # Foto gagal diproses, lanjut tanpa foto
+
+    db.save_absensi(guru["id"], tanggal, jam, "", status, keterangan, foto_path)
+
+    # C: WA notification ke guru
+    if guru.get("no_hp"):
+        label_map = {"hadir": "Hadir ✅", "terlambat": "Terlambat 🟠", "izin": "Izin 🟡", "sakit": "Sakit 🔵"}
+        pesan = (
+            f"🏫 *SMK Al-Inayah*\n\n"
+            f"Halo *{guru['nama']}*,\n"
+            f"Absensi Anda berhasil dicatat:\n\n"
+            f"📅 Tanggal : {tanggal}\n"
+            f"🕐 Jam     : {jam}\n"
+            f"📋 Status  : {label_map.get(status, status)}\n"
+            + (f"📝 Ket    : {keterangan}\n" if keterangan else "")
+            + f"\nTerima kasih 🙏"
+        )
+        send_wa(guru["no_hp"], pesan.strip())
+
+    nama_guru = guru["nama"]
+    return RedirectResponse(f"/absen?ok={nama_guru}+berhasil+absen+({status})", status_code=302)
+
 # ── Guru ───────────────────────────────────────────────────────────────────────
 
 @app.get("/guru", response_class=HTMLResponse)
 async def guru_page(request: Request, jurusan_id: int = None):
     user = require_login(request)
-    guru_list = db.list_guru(jurusan_id)
+    guru_list    = db.list_guru(jurusan_id)
     jurusan_list = db.list_jurusan()
-    
     return tpl.TemplateResponse(request=request, name="guru.html", context=_ctx(
         request, user=user, guru_list=guru_list,
         jurusan_list=jurusan_list, filter_jurusan=jurusan_id or ""
@@ -226,25 +373,100 @@ async def guru_hapus(request: Request, gid: int):
     db.delete_guru(gid)
     return RedirectResponse("/guru", status_code=302)
 
+# B: Set PIN guru
+@app.post("/guru/{gid}/pin")
+async def guru_set_pin(request: Request, gid: int, pin: str = Form(...)):
+    require_login(request)
+    pin = pin.strip()
+    if not pin.isdigit() or len(pin) < 4 or len(pin) > 8:
+        return RedirectResponse("/guru?err=PIN+harus+4-8+digit+angka", status_code=302)
+    db.set_guru_pin(gid, pin)
+    return RedirectResponse("/guru", status_code=302)
+
+# B: Generate/reset token QR guru
+@app.post("/guru/{gid}/generate-token")
+async def guru_generate_token(request: Request, gid: int):
+    require_login(request)
+    token = uuid.uuid4().hex
+    db.set_guru_token(gid, token)
+    return RedirectResponse(f"/guru/{gid}/qr", status_code=302)
+
+# B: Halaman QR code guru
+@app.get("/guru/{gid}/qr", response_class=HTMLResponse)
+async def guru_qr_page(request: Request, gid: int):
+    user = require_login(request)
+    guru = db.get_guru(gid)
+    if not guru:
+        return RedirectResponse("/guru", status_code=302)
+
+    qr_data_uri = ""
+    if guru.get("token"):
+        base_url = str(request.base_url).rstrip("/")
+        qr_url   = f"{base_url}/absen?t={guru['token']}"
+        img = qrcode.make(qr_url)
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+        qr_data_uri = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+    return tpl.TemplateResponse(request=request, name="guru_qr.html", context=_ctx(
+        request, user=user, guru=guru, qr_data_uri=qr_data_uri
+    ))
+
 @app.get("/guru/{gid}", response_class=HTMLResponse)
 async def guru_detail(request: Request, gid: int, bulan: str = ""):
     user = require_login(request)
     guru = db.get_guru(gid)
     if not guru:
         return RedirectResponse("/guru", status_code=302)
-    
     now = datetime.now()
     if not bulan:
         bulan = now.strftime("%Y-%m")
-    
-    rekap = db.get_rekap_guru(gid, bulan)
-    absensi_list = db.list_absensi(guru_id=gid)
+    rekap         = db.get_rekap_guru(gid, bulan)
+    absensi_list  = db.list_absensi(guru_id=gid)
     absensi_bulan = [a for a in absensi_list if a["tanggal"].startswith(bulan)]
-    
+    jadwal_guru   = db.list_jadwal(guru_id=gid)
     return tpl.TemplateResponse(request=request, name="guru_detail.html", context=_ctx(
         request, user=user, guru=guru, rekap=rekap,
-        absensi_list=absensi_bulan, bulan=bulan
+        absensi_list=absensi_bulan, bulan=bulan, jadwal_guru=jadwal_guru
     ))
+
+# ── Jadwal Mengajar ────────────────────────────────────────────────────────────
+
+HARI_LIST = ["Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"]
+
+@app.get("/jadwal", response_class=HTMLResponse)
+async def jadwal_page(request: Request, guru_id: int = None, hari: str = ""):
+    user      = require_login(request)
+    guru_list = db.list_guru()
+    jadwal    = db.list_jadwal(guru_id=guru_id or None, hari=hari or None)
+    return tpl.TemplateResponse(request=request, name="jadwal.html", context=_ctx(
+        request, user=user, jadwal=jadwal, guru_list=guru_list,
+        hari_list=HARI_LIST, filter_guru=guru_id or 0, filter_hari=hari
+    ))
+
+@app.post("/jadwal/tambah")
+async def jadwal_tambah(request: Request,
+    guru_id: int = Form(...), hari: str = Form(...),
+    jam_mulai: str = Form(...), jam_selesai: str = Form(...),
+    mapel: str = Form(...), kelas: str = Form(...)):
+    require_login(request)
+    db.create_jadwal(guru_id, hari, jam_mulai, jam_selesai, mapel, kelas)
+    return RedirectResponse("/jadwal", status_code=302)
+
+@app.post("/jadwal/{jid}/edit")
+async def jadwal_edit(request: Request, jid: int,
+    guru_id: int = Form(...), hari: str = Form(...),
+    jam_mulai: str = Form(...), jam_selesai: str = Form(...),
+    mapel: str = Form(...), kelas: str = Form(...)):
+    require_login(request)
+    db.update_jadwal(jid, guru_id, hari, jam_mulai, jam_selesai, mapel, kelas)
+    return RedirectResponse("/jadwal", status_code=302)
+
+@app.post("/jadwal/{jid}/hapus")
+async def jadwal_hapus(request: Request, jid: int):
+    require_login(request)
+    db.delete_jadwal(jid)
+    return RedirectResponse("/jadwal", status_code=302)
 
 # ── Laporan ────────────────────────────────────────────────────────────────────
 
@@ -254,20 +476,159 @@ async def laporan_page(request: Request, bulan: str = ""):
     now = datetime.now()
     if not bulan:
         bulan = now.strftime("%Y-%m")
-    
     guru_list = db.list_guru()
-    laporan = []
-    
+    laporan   = []
     for guru in guru_list:
         rekap = db.get_rekap_guru(guru["id"], bulan)
-        laporan.append({
-            "guru": guru,
-            "rekap": rekap,
-        })
-    
-    # Sort by persentase kehadiran
+        laporan.append({"guru": guru, "rekap": rekap})
     laporan.sort(key=lambda x: x["rekap"]["persentase"], reverse=True)
-    
     return tpl.TemplateResponse(request=request, name="laporan.html", context=_ctx(
         request, user=user, laporan=laporan, bulan=bulan
     ))
+
+# D: Export Excel
+@app.get("/laporan/export")
+async def laporan_export(request: Request, bulan: str = ""):
+    require_login(request)
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+
+    now = datetime.now()
+    if not bulan:
+        bulan = now.strftime("%Y-%m")
+
+    guru_list = db.list_guru()
+    laporan   = []
+    for guru in guru_list:
+        rekap = db.get_rekap_guru(guru["id"], bulan)
+        laporan.append({"guru": guru, "rekap": rekap})
+    laporan.sort(key=lambda x: x["rekap"]["persentase"], reverse=True)
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = f"Laporan {bulan}"
+
+    # Header sekolah
+    ws.merge_cells("A1:I1")
+    ws["A1"] = "SMK AL-INAYAH — LAPORAN KEHADIRAN GURU"
+    ws["A1"].font = Font(bold=True, size=14)
+    ws["A1"].alignment = Alignment(horizontal="center")
+
+    ws.merge_cells("A2:I2")
+    ws["A2"] = f"Bulan: {bulan}"
+    ws["A2"].alignment = Alignment(horizontal="center")
+
+    # Header kolom
+    headers = ["No", "NIP", "Nama Guru", "Jurusan", "Hadir", "Izin/Sakit", "Alpha", "Terlambat", "% Hadir"]
+    header_fill = PatternFill("solid", fgColor="064e3b")
+    header_font = Font(bold=True, color="FFFFFF")
+    thin = Side(style="thin")
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+
+    for col, h in enumerate(headers, 1):
+        cell = ws.cell(row=4, column=col, value=h)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal="center")
+        cell.border = border
+
+    # Data
+    for i, item in enumerate(laporan, 1):
+        g, r = item["guru"], item["rekap"]
+        row = [
+            i,
+            g.get("nip") or "-",
+            g["nama"],
+            g.get("jurusan_kode") or "-",
+            r["hadir"],
+            r["izin"],
+            r["alpha"],
+            r["terlambat"],
+            f"{r['persentase']}%",
+        ]
+        for col, val in enumerate(row, 1):
+            cell = ws.cell(row=4 + i, column=col, value=val)
+            cell.alignment = Alignment(horizontal="center" if col not in (3,) else "left")
+            cell.border = border
+            if col == 9:  # % hadir coloring
+                pct = r["persentase"]
+                if pct >= 90:
+                    cell.fill = PatternFill("solid", fgColor="d1fae5")
+                elif pct >= 75:
+                    cell.fill = PatternFill("solid", fgColor="fef3c7")
+                elif pct > 0:
+                    cell.fill = PatternFill("solid", fgColor="fee2e2")
+
+    # Auto column width
+    from openpyxl.utils import get_column_letter
+    col_widths = [5, 18, 30, 12, 8, 12, 8, 12, 10]
+    for i, w in enumerate(col_widths, 1):
+        ws.column_dimensions[get_column_letter(i)].width = w
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+
+    filename = f"laporan_kehadiran_{bulan}.xlsx"
+    return StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+# ── Pengaturan WA ──────────────────────────────────────────────────────────────
+
+@app.get("/pengaturan", response_class=HTMLResponse)
+async def pengaturan_page(request: Request, ok: str = "", err: str = ""):
+    user = require_login(request)
+    cfg  = _load_cfg()
+    return tpl.TemplateResponse(request=request, name="pengaturan.html", context=_ctx(
+        request, user=user, cfg=cfg, ok=ok, err=err
+    ))
+
+@app.post("/pengaturan")
+async def pengaturan_save(request: Request,
+    wa_url: str = Form(""), wa_token: str = Form(""),
+    kepala_sekolah_wa: str = Form("")):
+    require_login(request)
+    cfg = _load_cfg()
+    cfg["wa_url"]            = wa_url.strip()
+    cfg["wa_token"]          = wa_token.strip()
+    cfg["kepala_sekolah_wa"] = kepala_sekolah_wa.strip()
+    _save_cfg(cfg)
+    return RedirectResponse("/pengaturan?ok=Pengaturan+disimpan", status_code=302)
+
+# ── Bantuan ────────────────────────────────────────────────────────────────────
+
+@app.get("/bantuan", response_class=HTMLResponse)
+async def bantuan_page(request: Request):
+    user = require_login(request)
+    return tpl.TemplateResponse(request=request, name="bantuan.html", context=_ctx(request, user=user))
+
+# C: Kirim rekap harian ke kepala sekolah
+@app.post("/rekap-wa")
+async def rekap_wa(request: Request, tanggal: str = Form("")):
+    require_login(request)
+    if not tanggal:
+        tanggal = datetime.now().strftime("%Y-%m-%d")
+    cfg  = _load_cfg()
+    ks_wa = cfg.get("kepala_sekolah_wa", "")
+    if not ks_wa:
+        return RedirectResponse("/dashboard?err=Nomor+WA+Kepala+Sekolah+belum+diatur", status_code=302)
+
+    stats = db.get_dashboard_stats(tanggal)
+    pesan = (
+        f"📊 *Rekap Kehadiran Guru*\n"
+        f"🏫 SMK Al-Inayah\n"
+        f"📅 Tanggal: {tanggal}\n\n"
+        f"🟢 Hadir     : {stats['hadir']}\n"
+        f"🟠 Terlambat : {stats['terlambat']}\n"
+        f"🟡 Izin/Sakit: {stats['izin']}\n"
+        f"🔴 Alpha     : {stats['alpha']}\n"
+        f"⚪ Belum absen: {stats['belum_absen']}\n"
+        f"👥 Total guru : {stats['total_guru']}"
+    )
+    ok, err = send_wa(ks_wa, pesan)
+    if ok:
+        return RedirectResponse("/dashboard?ok=Rekap+WA+terkirim", status_code=302)
+    return RedirectResponse(f"/dashboard?err=Gagal+kirim+WA:+{err}", status_code=302)

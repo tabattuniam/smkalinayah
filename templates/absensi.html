@@ -22,8 +22,8 @@
   <h3 style="font-size:16px;font-weight:700;color:#0f172a;margin-bottom:16px;">📋 Absensi Tanggal {{ tanggal }}</h3>
   
   {% if absensi_list %}
-  <div style="overflow-x:auto;">
-    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+  <div class="tbl-wrap">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;min-width:500px;">
       <thead>
         <tr style="border-bottom:2px solid #e7f3e8;background:#f9fdf9;">
           <th style="text-align:left;padding:10px;color:#64748b;font-weight:600;">Guru</th>
@@ -32,6 +32,7 @@
           <th style="text-align:center;padding:10px;color:#64748b;font-weight:600;">Jam Keluar</th>
           <th style="text-align:center;padding:10px;color:#64748b;font-weight:600;">Status</th>
           <th style="text-align:left;padding:10px;color:#64748b;font-weight:600;">Keterangan</th>
+          <th style="text-align:center;padding:10px;color:#64748b;font-weight:600;">Foto</th>
           <th></th>
         </tr>
       </thead>
@@ -58,6 +59,15 @@
           <td style="padding:10px;font-size:12px;color:#64748b;">
             {{ a.keterangan or '-' }}
           </td>
+          <td style="padding:10px;text-align:center;">
+            {% if a.foto %}
+            <a href="/uploads/{{ a.foto }}" target="_blank">
+              <img src="/uploads/{{ a.foto }}" style="width:40px;height:40px;object-fit:cover;border-radius:6px;border:1px solid #d1fae5;" title="Lihat foto">
+            </a>
+            {% else %}
+            <span style="color:#e2e8f0;">—</span>
+            {% endif %}
+          </td>
           <td style="padding:10px;">
             <form method="post" action="/absensi/{{ a.id }}/hapus" onsubmit="return confirm('Hapus absensi ini?')">
               <button class="btn-danger" style="padding:6px 12px;font-size:12px;">🗑️ Hapus</button>
@@ -78,7 +88,7 @@
 
 <!-- Modal Tambah Absensi -->
 <div id="modal-tambah" class="modal-overlay" style="display:none;">
-  <div style="background:#fff;border-radius:20px;width:100%;max-width:500px;padding:28px;max-height:90vh;overflow-y:auto;">
+  <div style="background:#fff;border-radius:20px;width:100%;max-width:500px;padding:24px;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
       <h3 style="font-size:18px;font-weight:700;color:#0f172a;">✅ Input Absensi Guru</h3>
       <button onclick="document.getElementById('modal-tambah').style.display='none'" style="background:none;border:none;font-size:24px;cursor:pointer;color:#94a3b8;">✕</button>

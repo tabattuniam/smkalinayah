@@ -24,3 +24,6 @@ configs/secret*.yaml
 *.env
 .env
 
+
+*.db
+data/uploads/

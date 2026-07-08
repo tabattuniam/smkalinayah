@@ -7,110 +7,95 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-  * { font-family: 'Plus Jakarta Sans', sans-serif; }
+  * { font-family: 'Plus Jakarta Sans', sans-serif; box-sizing: border-box; }
   .bg-primary { background: linear-gradient(135deg, #064e3b 0%, #065f46 30%, #047857 60%, #059669 100%); }
   .text-primary { color: #059669; }
   .btn-primary {
     background: linear-gradient(135deg, #059669, #10b981);
-    color: white;
-    padding: 10px 20px;
-    border-radius: 10px;
-    font-weight: 600;
-    border: none;
-    cursor: pointer;
-    transition: all 0.3s;
+    color: white; padding: 10px 20px; border-radius: 10px;
+    font-weight: 600; border: none; cursor: pointer; transition: all 0.3s;
+    display: inline-block; text-align: center;
   }
-  .btn-primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(5, 150, 105, 0.3);
-  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(5,150,105,0.3); }
   .btn-secondary {
-    background: #f1f5f9;
-    color: #475569;
-    padding: 8px 16px;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 600;
-    border: none;
-    cursor: pointer;
-    transition: all 0.2s;
+    background: #f1f5f9; color: #475569; padding: 8px 16px;
+    border-radius: 8px; font-size: 13px; font-weight: 600;
+    border: none; cursor: pointer; transition: all 0.2s; display: inline-block;
   }
-  .btn-secondary:hover {
-    background: #e2e8f0;
-  }
+  .btn-secondary:hover { background: #e2e8f0; }
   .btn-danger {
-    background: #fee2e2;
-    color: #dc2626;
-    padding: 8px 16px;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 600;
-    border: none;
-    cursor: pointer;
+    background: #fee2e2; color: #dc2626; padding: 8px 16px;
+    border-radius: 8px; font-size: 13px; font-weight: 600;
+    border: none; cursor: pointer; display: inline-block;
   }
-  .btn-danger:hover {
-    background: #fecaca;
-  }
+  .btn-danger:hover { background: #fecaca; }
   .card {
-    background: white;
-    border-radius: 16px;
-    padding: 20px;
+    background: white; border-radius: 16px; padding: 20px;
     box-shadow: 0 2px 12px rgba(0,0,0,0.06);
   }
   .stat-card {
-    background: white;
-    border-radius: 14px;
-    padding: 18px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-    transition: all 0.3s;
+    background: white; border-radius: 14px; padding: 18px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05); transition: all 0.3s;
   }
-  .stat-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.1);
-  }
-  .form-label {
-    font-size: 13px;
-    font-weight: 600;
-    color: #475569;
-    margin-bottom: 6px;
-    display: block;
-  }
+  .stat-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+  .form-label { font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px; display: block; }
   .form-input {
-    width: 100%;
-    padding: 10px 14px;
-    border: 1.5px solid #e2e8f0;
-    border-radius: 10px;
-    font-size: 14px;
-    outline: none;
-    transition: all 0.2s;
+    width: 100%; padding: 10px 14px; border: 1.5px solid #e2e8f0;
+    border-radius: 10px; font-size: 14px; outline: none; transition: all 0.2s;
   }
-  .form-input:focus {
-    border-color: #059669;
-    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.1);
-  }
-  .badge {
-    display: inline-block;
-    padding: 4px 10px;
-    border-radius: 6px;
-    font-size: 12px;
-    font-weight: 600;
-  }
+  .form-input:focus { border-color: #059669; box-shadow: 0 0 0 3px rgba(5,150,105,0.1); }
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; }
   .modal-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 50;
-    padding: 20px;
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+    display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px;
   }
-  nav {
-    background: white;
-    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
-    position: sticky;
-    top: 0;
-    z-index: 40;
+  .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  nav { background: white; box-shadow: 0 2px 12px rgba(0,0,0,0.08); position: sticky; top: 0; z-index: 40; }
+
+  /* ── Responsive ── */
+  .page-wrap { max-width: 1280px; margin: 0 auto; padding: 20px 16px; }
+  @media (min-width: 640px) { .page-wrap { padding: 24px; } }
+
+  /* Nav desktop links */
+  .nav-links { display: none; }
+  @media (min-width: 900px) {
+    .nav-links { display: flex; align-items: center; gap: 18px; }
+    .nav-hamburger { display: none; }
+  }
+
+  /* Mobile nav drawer */
+  .nav-drawer {
+    display: none; flex-direction: column; gap: 4px;
+    background: white; border-top: 1px solid #f1f5f9;
+    padding: 12px 16px; position: absolute; top: 100%; left: 0; right: 0;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.1); z-index: 39;
+  }
+  .nav-drawer.open { display: flex; }
+  .nav-drawer a {
+    display: block; padding: 11px 14px; border-radius: 10px;
+    font-size: 14px; font-weight: 600; color: #475569; text-decoration: none;
+  }
+  .nav-drawer a:hover { background: #f0fdf4; color: #059669; }
+  .nav-drawer a.danger { color: #dc2626; }
+  .nav-drawer a.danger:hover { background: #fee2e2; }
+  .nav-drawer a.highlight {
+    background: linear-gradient(135deg,#059669,#10b981);
+    color: white; margin-top: 4px;
+  }
+
+  /* Two-col becomes one col on mobile */
+  .two-col { display: grid; grid-template-columns: 300px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 768px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* Modal inner scroll on small screens */
+  .modal-inner { max-height: 90vh; overflow-y: auto; }
+
+  /* Table font-size smaller on mobile */
+  @media (max-width: 640px) {
+    .card { padding: 14px; border-radius: 12px; }
+    .tbl-wrap table { font-size: 12px; }
+    .tbl-wrap th, .tbl-wrap td { padding: 8px 6px; }
+    h1 { font-size: 22px !important; }
   }
 </style>
 {% block extra_css %}{% endblock %}
@@ -118,48 +103,81 @@
 <body style="background:#f8fafc;">
 
 {% block nav %}
-<nav>
-  <div style="max-width:1280px;margin:0 auto;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;">
-    <div style="display:flex;align-items:center;gap:12px;">
-      <div style="width:40px;height:40px;background:linear-gradient(135deg,#059669,#10b981);border-radius:10px;display:flex;align-items:center;justify-content:center;color:white;font-weight:800;font-size:16px;">
+<nav style="position:sticky;top:0;z-index:40;">
+  <div style="max-width:1280px;margin:0 auto;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;">
+
+    <!-- Logo -->
+    <a href="/dashboard" style="display:flex;align-items:center;gap:10px;text-decoration:none;">
+      <div style="width:38px;height:38px;background:linear-gradient(135deg,#059669,#10b981);border-radius:10px;display:flex;align-items:center;justify-content:center;color:white;font-weight:800;font-size:15px;flex-shrink:0;">
         SA
       </div>
       <div>
-        <div style="font-size:16px;font-weight:800;color:#0f172a;">SMK Al-Inayah</div>
-        <div style="font-size:11px;color:#64748b;">Sistem Absensi Guru</div>
+        <div style="font-size:15px;font-weight:800;color:#0f172a;line-height:1.2;">SMK Al-Inayah</div>
+        <div style="font-size:10px;color:#64748b;">Sistem Absensi Guru</div>
       </div>
+    </a>
+
+    <!-- Desktop links -->
+    <div class="nav-links">
+      <a href="/dashboard" style="text-decoration:none;color:#475569;font-weight:600;font-size:13px;" onmouseover="this.style.color='#059669'" onmouseout="this.style.color='#475569'">📊 Dashboard</a>
+      <a href="/absensi"   style="text-decoration:none;color:#475569;font-weight:600;font-size:13px;" onmouseover="this.style.color='#059669'" onmouseout="this.style.color='#475569'">✅ Absensi</a>
+      <a href="/guru"      style="text-decoration:none;color:#475569;font-weight:600;font-size:13px;" onmouseover="this.style.color='#059669'" onmouseout="this.style.color='#475569'">👥 Guru</a>
+      <a href="/jadwal"    style="text-decoration:none;color:#475569;font-weight:600;font-size:13px;" onmouseover="this.style.color='#059669'" onmouseout="this.style.color='#475569'">📅 Jadwal</a>
+      <a href="/laporan"   style="text-decoration:none;color:#475569;font-weight:600;font-size:13px;" onmouseover="this.style.color='#059669'" onmouseout="this.style.color='#475569'">📋 Laporan</a>
+      <a href="/pengaturan" style="text-decoration:none;color:#475569;font-weight:600;font-size:13px;" onmouseover="this.style.color='#059669'" onmouseout="this.style.color='#475569'">⚙️ Pengaturan</a>
+      <a href="/bantuan" style="text-decoration:none;color:#475569;font-weight:600;font-size:13px;" onmouseover="this.style.color='#059669'" onmouseout="this.style.color='#475569'">❓ Bantuan</a>
+      <a href="/absen" target="_blank" style="text-decoration:none;background:linear-gradient(135deg,#059669,#10b981);color:white;font-weight:700;font-size:12px;padding:8px 12px;border-radius:8px;">📱 Absen Mandiri</a>
+      <a href="/logout" style="text-decoration:none;color:#dc2626;font-weight:600;font-size:13px;">🚪 Keluar</a>
     </div>
-    
-    <div style="display:flex;align-items:center;gap:20px;">
-      <a href="/dashboard" style="text-decoration:none;color:#475569;font-weight:600;font-size:14px;transition:color 0.2s;" 
-         onmouseover="this.style.color='#059669'" onmouseout="this.style.color='#475569'">
-        📊 Dashboard
-      </a>
-      <a href="/absensi" style="text-decoration:none;color:#475569;font-weight:600;font-size:14px;transition:color 0.2s;"
-         onmouseover="this.style.color='#059669'" onmouseout="this.style.color='#475569'">
-        ✅ Absensi
-      </a>
-      <a href="/guru" style="text-decoration:none;color:#475569;font-weight:600;font-size:14px;transition:color 0.2s;"
-         onmouseover="this.style.color='#059669'" onmouseout="this.style.color='#475569'">
-        👥 Guru
-      </a>
-      <a href="/laporan" style="text-decoration:none;color:#475569;font-weight:600;font-size:14px;transition:color 0.2s;"
-         onmouseover="this.style.color='#059669'" onmouseout="this.style.color='#475569'">
-        📋 Laporan
-      </a>
-      <a href="/logout" style="text-decoration:none;color:#dc2626;font-weight:600;font-size:14px;">
-        🚪 Keluar
-      </a>
-    </div>
+
+    <!-- Hamburger (mobile) -->
+    <button class="nav-hamburger" id="hamburger" onclick="toggleNav()"
+      style="background:none;border:none;cursor:pointer;padding:8px;border-radius:8px;display:flex;flex-direction:column;gap:5px;">
+      <span id="ham-bar1" style="display:block;width:22px;height:2px;background:#475569;border-radius:2px;transition:all 0.3s;"></span>
+      <span id="ham-bar2" style="display:block;width:22px;height:2px;background:#475569;border-radius:2px;transition:all 0.3s;"></span>
+      <span id="ham-bar3" style="display:block;width:22px;height:2px;background:#475569;border-radius:2px;transition:all 0.3s;"></span>
+    </button>
+  </div>
+
+  <!-- Mobile drawer -->
+  <div class="nav-drawer" id="nav-drawer">
+    <a href="/dashboard">📊 Dashboard</a>
+    <a href="/absensi">✅ Absensi</a>
+    <a href="/guru">👥 Data Guru</a>
+    <a href="/jadwal">📅 Jadwal Mengajar</a>
+    <a href="/laporan">📋 Laporan</a>
+    <a href="/pengaturan">⚙️ Pengaturan</a>
+    <a href="/bantuan">❓ Bantuan</a>
+    <a href="/absen" class="highlight">📱 Absen Mandiri</a>
+    <a href="/logout" class="danger">🚪 Keluar</a>
   </div>
 </nav>
 {% endblock %}
 
-<div style="max-width:1280px;margin:0 auto;padding:24px;">
+<div class="page-wrap">
   {% block content %}{% endblock %}
 </div>
 
-{% block extra_js %}{% endblock %}
+<script>
+function toggleNav() {
+  const d = document.getElementById('nav-drawer');
+  const b1 = document.getElementById('ham-bar1');
+  const b2 = document.getElementById('ham-bar2');
+  const b3 = document.getElementById('ham-bar3');
+  const open = d.classList.toggle('open');
+  b1.style.transform = open ? 'rotate(45deg) translate(5px,5px)' : '';
+  b2.style.opacity   = open ? '0' : '1';
+  b3.style.transform = open ? 'rotate(-45deg) translate(5px,-5px)' : '';
+}
+// Close drawer when clicking outside
+document.addEventListener('click', function(e) {
+  const nav = document.querySelector('nav');
+  if (!nav.contains(e.target)) {
+    document.getElementById('nav-drawer').classList.remove('open');
+  }
+});
+</script>
 
+{% block extra_js %}{% endblock %}
 </body>
 </html>
