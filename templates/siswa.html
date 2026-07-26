@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Manajemen Siswa — SMK Al-Inayah{% endblock %}
+{% block body %}
+<div class="p-5 lg:p-6 max-w-5xl mx-auto">
+
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-6">
+    <div>
+      <h2 class="text-xl font-black text-gray-900">Data Siswa</h2>
+      <p class="text-gray-400 text-xs mt-0.5">Kelola data siswa dan QR code absensi</p>
+    </div>
+    <button onclick="document.getElementById('modal-tambah').classList.remove('hidden')"
+      class="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl transition">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+      Tambah Siswa
+    </button>
+  </div>
+
+  <!-- Filter -->
+  <form method="get" class="flex gap-3 mb-5">
+    <select name="kelas" onchange="this.form.submit()"
+      class="px-3 py-2 border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 bg-white focus:outline-none focus:border-blue-400">
+      <option value="">— Semua Kelas —</option>
+      {% for k in kelas_list %}
+      <option value="{{ k }}" {% if k == filter_kelas %}selected{% endif %}>{{ k }}</option>
+      {% endfor %}
+    </select>
+    <select name="jurusan_id" onchange="this.form.submit()"
+      class="px-3 py-2 border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 bg-white focus:outline-none focus:border-blue-400">
+      <option value="">— Semua Jurusan —</option>
+      {% for j in jurusan_list %}
+      <option value="{{ j.id }}" {% if j.id|string == filter_jurusan|string %}selected{% endif %}>{{ j.kode }}</option>
+      {% endfor %}
+    </select>
+    <span class="px-3 py-2 bg-gray-100 rounded-xl text-sm text-gray-500 font-semibold">{{ siswa_list|length }} siswa</span>
+  </form>
+
+  <!-- Tabel -->
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead><tr class="border-b border-gray-100 bg-gray-50">
+          <th class="text-left px-4 py-3 text-xs font-bold text-gray-500 uppercase">Nama</th>
+          <th class="text-left px-4 py-3 text-xs font-bold text-gray-500 uppercase">NIS</th>
+          <th class="text-left px-4 py-3 text-xs font-bold text-gray-500 uppercase">Kelas</th>
+          <th class="text-left px-4 py-3 text-xs font-bold text-gray-500 uppercase">Jurusan</th>
+          <th class="text-left px-4 py-3 text-xs font-bold text-gray-500 uppercase">Status</th>
+          <th class="text-left px-4 py-3 text-xs font-bold text-gray-500 uppercase">Aksi</th>
+        </tr></thead>
+        <tbody class="divide-y divide-gray-50">
+        {% for s in siswa_list %}
+        <tr class="hover:bg-gray-50/50 transition">
+          <td class="px-4 py-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center text-blue-600 font-bold text-sm flex-shrink-0">{{ s.nama[0]|upper }}</div>
+              <span class="font-semibold text-gray-800 text-sm">{{ s.nama }}</span>
+            </div>
+          </td>
+          <td class="px-4 py-3 font-mono text-xs text-gray-500">{{ s.nis or '—' }}</td>
+          <td class="px-4 py-3"><span class="bg-blue-50 text-blue-700 text-xs font-bold px-2 py-0.5 rounded-lg">{{ s.kelas }}</span></td>
+          <td class="px-4 py-3 text-sm text-gray-500">{{ s.jurusan_kode or '—' }}</td>
+          <td class="px-4 py-3">
+            {% if s.status == 'aktif' %}
+            <span class="bg-green-50 text-green-700 text-xs font-bold px-2 py-0.5 rounded-lg">Aktif</span>
+            {% else %}
+            <span class="bg-gray-100 text-gray-500 text-xs font-bold px-2 py-0.5 rounded-lg">Non-aktif</span>
+            {% endif %}
+          </td>
+          <td class="px-4 py-3">
+            <div class="flex items-center gap-2">
+              <a href="/siswa/{{ s.id }}/qr"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-lg transition">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 3.5a.5.5 0 11-1 0 .5.5 0 011 0zm-12 0a.5.5 0 11-1 0 .5.5 0 011 0zm12-12a.5.5 0 11-1 0 .5.5 0 011 0zm-12 0a.5.5 0 11-1 0 .5.5 0 011 0z"/></svg>
+                QR
+              </a>
+              <button onclick='editSiswa({{ s|tojson }})'
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-gray-50 hover:bg-gray-100 text-gray-600 text-xs font-bold rounded-lg transition">
+                Edit
+              </button>
+              <form method="post" action="/siswa/{{ s.id }}/hapus" onsubmit="return confirm('Hapus siswa {{ s.nama }}?')">
+                <button type="submit" class="inline-flex items-center px-2.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold rounded-lg transition">
+                  Hapus
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="px-4 py-12 text-center text-gray-400 text-sm">Belum ada data siswa</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Tambah -->
+<div id="modal-tambah" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm">
+    <div class="px-6 pt-5 pb-4 border-b border-gray-100 flex items-center justify-between">
+      <h3 class="font-black text-gray-900">Tambah Siswa</h3>
+      <button onclick="document.getElementById('modal-tambah').classList.add('hidden')" class="text-gray-400 hover:text-gray-600">✕</button>
+    </div>
+    <form method="post" action="/siswa/tambah" class="p-6 space-y-3">
+      <div>
+        <label class="block text-xs font-bold text-gray-500 mb-1">NIS <span class="font-normal text-gray-400">(opsional)</span></label>
+        <input name="nis" type="text" placeholder="Nomor Induk Siswa" class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-400">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-gray-500 mb-1">Nama Siswa *</label>
+        <input name="nama" type="text" required placeholder="Nama lengkap" class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-400">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-gray-500 mb-1">Kelas *</label>
+        <input name="kelas" type="text" required placeholder="Contoh: X TSM 1" class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-400">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-gray-500 mb-1">Jurusan *</label>
+        <select name="jurusan_id" required class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-400">
+          <option value="">— Pilih Jurusan —</option>
+          {% for j in jurusan_list %}
+          <option value="{{ j.id }}">{{ j.kode }} — {{ j.nama }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button type="button" onclick="document.getElementById('modal-tambah').classList.add('hidden')"
+          class="flex-1 py-2.5 border border-gray-200 rounded-xl text-sm font-bold text-gray-600 hover:bg-gray-50 transition">Batal</button>
+        <button type="submit"
+          class="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold transition">Simpan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Edit -->
+<div id="modal-edit" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm">
+    <div class="px-6 pt-5 pb-4 border-b border-gray-100 flex items-center justify-between">
+      <h3 class="font-black text-gray-900">Edit Siswa</h3>
+      <button onclick="document.getElementById('modal-edit').classList.add('hidden')" class="text-gray-400 hover:text-gray-600">✕</button>
+    </div>
+    <form id="form-edit" method="post" class="p-6 space-y-3">
+      <div>
+        <label class="block text-xs font-bold text-gray-500 mb-1">NIS</label>
+        <input id="edit-nis" name="nis" type="text" class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-400">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-gray-500 mb-1">Nama *</label>
+        <input id="edit-nama" name="nama" type="text" required class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-400">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-gray-500 mb-1">Kelas *</label>
+        <input id="edit-kelas" name="kelas" type="text" required class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-400">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-gray-500 mb-1">Jurusan *</label>
+        <select id="edit-jurusan" name="jurusan_id" required class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-400">
+          {% for j in jurusan_list %}
+          <option value="{{ j.id }}">{{ j.kode }} — {{ j.nama }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-gray-500 mb-1">Status</label>
+        <select id="edit-status" name="status" class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-400">
+          <option value="aktif">Aktif</option>
+          <option value="nonaktif">Non-aktif</option>
+        </select>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button type="button" onclick="document.getElementById('modal-edit').classList.add('hidden')"
+          class="flex-1 py-2.5 border border-gray-200 rounded-xl text-sm font-bold text-gray-600 hover:bg-gray-50 transition">Batal</button>
+        <button type="submit" class="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold transition">Simpan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function editSiswa(s) {
+  document.getElementById('edit-nis').value    = s.nis || '';
+  document.getElementById('edit-nama').value   = s.nama;
+  document.getElementById('edit-kelas').value  = s.kelas;
+  document.getElementById('edit-jurusan').value = s.jurusan_id;
+  document.getElementById('edit-status').value  = s.status;
+  document.getElementById('form-edit').action   = '/siswa/' + s.id + '/edit';
+  document.getElementById('modal-edit').classList.remove('hidden');
+}
+</script>
+{% endblock %}

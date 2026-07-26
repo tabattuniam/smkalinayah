@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Absen Kelas — SMK Al-Inayah</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>* { font-family: 'Plus Jakarta Sans', sans-serif; }</style>
+</head>
+<body style="background:linear-gradient(135deg,#1e3a5f 0%,#1d4ed8 100%);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;">
+<div style="width:100%;max-width:480px;">
+
+  <div style="text-align:center;margin-bottom:24px;">
+    <div style="width:64px;height:64px;background:rgba(255,255,255,0.15);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 12px;">📋</div>
+    <h1 style="color:white;font-size:22px;font-weight:800;margin:0 0 4px;">Absen Kelas</h1>
+    <p style="color:rgba(255,255,255,0.7);font-size:13px;margin:0;">SMK Al-Inayah</p>
+  </div>
+
+  <div style="background:white;border-radius:20px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,0.25);">
+
+    {% if ok %}
+    <div style="background:#d1fae5;border:2px solid #6ee7b7;border-radius:12px;padding:12px;margin-bottom:16px;text-align:center;font-weight:700;color:#065f46;">✅ {{ ok }}</div>
+    {% endif %}
+    {% if err %}
+    <div style="background:#fee2e2;border:2px solid #fca5a5;border-radius:12px;padding:12px;margin-bottom:16px;text-align:center;font-weight:700;color:#991b1b;">❌ {{ err }}</div>
+    {% endif %}
+
+    {% if not guru %}
+    <div style="text-align:center;padding:32px 0;">
+      <div style="font-size:48px;margin-bottom:12px;">🔐</div>
+      <p style="color:#64748b;font-size:14px;">Scan QR Code guru Anda untuk membuka absen kelas.</p>
+    </div>
+
+    {% else %}
+    <!-- Info guru -->
+    <div style="background:#eff6ff;border-radius:12px;padding:14px;margin-bottom:20px;display:flex;align-items:center;gap:12px;">
+      <div style="width:44px;height:44px;background:#1d4ed8;border-radius:12px;display:flex;align-items:center;justify-content:center;color:white;font-weight:800;font-size:18px;flex-shrink:0;">
+        {{ guru.nama[0]|upper }}
+      </div>
+      <div>
+        <p style="font-weight:800;color:#1e3a5f;margin:0;font-size:15px;">{{ guru.nama }}</p>
+        <p style="color:#3b82f6;font-size:12px;margin:0;">{{ guru.jurusan_nama or '' }} · {{ hari }}, {{ tanggal }}</p>
+      </div>
+    </div>
+
+    {% if not jadwal %}
+    <div style="text-align:center;padding:32px 16px;background:#f8fafc;border-radius:12px;">
+      <div style="font-size:40px;margin-bottom:10px;">📅</div>
+      <p style="color:#64748b;font-size:14px;font-weight:600;">Tidak ada jadwal mengajar hari ini</p>
+    </div>
+
+    {% else %}
+    <p style="font-size:13px;font-weight:700;color:#475569;margin-bottom:12px;">Pilih jam pelajaran untuk absen:</p>
+
+    {% for j in jadwal %}
+    {% set sesi = sesi_by_jadwal.get(j.id) %}
+    <div style="border:2px solid {% if sesi and sesi.status=='open' %}#3b82f6{% elif sesi %}#d1fae5{% else %}#e2e8f0{% endif %};border-radius:14px;padding:14px;margin-bottom:10px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <div style="flex:1;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+            <span style="font-size:13px;font-weight:800;color:#1d4ed8;background:#eff6ff;padding:2px 8px;border-radius:6px;">{{ j.jam_mulai }}–{{ j.jam_selesai }}</span>
+            <span style="font-size:12px;background:#f1f5f9;color:#475569;padding:2px 8px;border-radius:6px;font-weight:700;">{{ j.kelas }}</span>
+          </div>
+          <p style="font-weight:700;color:#0f172a;margin:0;font-size:14px;">{{ j.mapel }}</p>
+          {% if sesi %}
+          <p style="font-size:11px;color:{% if sesi.status=='open' %}#2563eb{% else %}#059669{% endif %};margin:2px 0 0;font-weight:700;">
+            {% if sesi.status == 'open' %}🟢 Sesi sedang berlangsung{% else %}✅ Sesi selesai ({{ sesi.jam_tutup }}){% endif %}
+          </p>
+          {% endif %}
+        </div>
+        <div style="flex-shrink:0;">
+          {% if sesi and sesi.status == 'open' %}
+          <a href="/absen-kelas/{{ sesi.id }}/scan?t={{ token }}"
+             style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;background:#1d4ed8;color:white;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;">
+            📷 Lanjut Scan
+          </a>
+          {% elif not sesi %}
+          <form method="post" action="/absen-kelas/buka">
+            <input type="hidden" name="token" value="{{ token }}">
+            <input type="hidden" name="jadwal_id" value="{{ j.id }}">
+            <input type="hidden" name="kelas" value="{{ j.kelas }}">
+            <input type="hidden" name="mapel" value="{{ j.mapel }}">
+            <button type="submit"
+              style="padding:8px 14px;background:#0f172a;color:white;border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;">
+              🔓 Buka Absen
+            </button>
+          </form>
+          {% else %}
+          <a href="/absen-kelas/{{ sesi.id }}/scan?t={{ token }}"
+             style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;background:#d1fae5;color:#065f46;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;">
+            📊 Lihat Rekap
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endif %}
+
+  </div>
+</div>
+</body>
+</html>

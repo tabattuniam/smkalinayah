@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Rekap Absensi Siswa — SMK Al-Inayah{% endblock %}
+{% block body %}
+<div class="p-5 lg:p-6 max-w-5xl mx-auto">
+
+  <div class="mb-6">
+    <h2 class="text-xl font-black text-gray-900">Rekap Absensi Siswa</h2>
+    <p class="text-gray-400 text-xs mt-0.5">Ringkasan kehadiran siswa per kelas per bulan</p>
+  </div>
+
+  <!-- Filter -->
+  <form method="get" class="flex flex-wrap gap-3 mb-5">
+    <select name="kelas" onchange="this.form.submit()"
+      class="px-3 py-2 border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 bg-white focus:outline-none focus:border-blue-400">
+      <option value="">— Pilih Kelas —</option>
+      {% for k in kelas_list %}
+      <option value="{{ k }}" {% if k == filter_kelas %}selected{% endif %}>{{ k }}</option>
+      {% endfor %}
+    </select>
+    <input type="month" name="bulan" value="{{ bulan }}" onchange="this.form.submit()"
+      class="px-3 py-2 border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 focus:outline-none focus:border-blue-400">
+  </form>
+
+  {% if not filter_kelas %}
+  <div class="bg-white rounded-2xl border border-gray-100 p-16 text-center shadow-sm">
+    <div class="text-5xl mb-3">📊</div>
+    <p class="text-gray-500 font-semibold">Pilih kelas untuk melihat rekap</p>
+  </div>
+
+  {% elif not rekap %}
+  <div class="bg-white rounded-2xl border border-gray-100 p-16 text-center shadow-sm">
+    <p class="text-gray-400 text-sm">Belum ada data siswa di kelas {{ filter_kelas }}</p>
+  </div>
+
+  {% else %}
+  <!-- Tabel rekap siswa -->
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-6">
+    <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between" style="background:linear-gradient(90deg,#eff6ff,#dbeafe)">
+      <div>
+        <h3 class="font-bold text-blue-800 text-sm">📋 Kelas {{ filter_kelas }} — {{ bulan }}</h3>
+        <p class="text-xs text-blue-500 mt-0.5">{{ rekap|length }} siswa</p>
+      </div>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead><tr class="border-b border-gray-100 bg-gray-50">
+          <th class="text-left px-4 py-3 text-xs font-bold text-gray-500 uppercase">Nama</th>
+          <th class="text-center px-4 py-3 text-xs font-bold text-gray-500 uppercase">Hadir</th>
+          <th class="text-center px-4 py-3 text-xs font-bold text-gray-500 uppercase">Alpha</th>
+          <th class="text-center px-4 py-3 text-xs font-bold text-gray-500 uppercase">Izin</th>
+          <th class="text-center px-4 py-3 text-xs font-bold text-gray-500 uppercase">Total JP</th>
+          <th class="text-center px-4 py-3 text-xs font-bold text-gray-500 uppercase">% Hadir</th>
+        </tr></thead>
+        <tbody class="divide-y divide-gray-50">
+        {% for s in rekap %}
+        <tr class="hover:bg-gray-50/50 transition">
+          <td class="px-4 py-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-7 h-7 bg-blue-50 rounded-lg flex items-center justify-center text-blue-600 font-bold text-xs">{{ s.nama[0]|upper }}</div>
+              <div>
+                <p class="font-semibold text-gray-800 text-sm">{{ s.nama }}</p>
+                <p class="text-xs text-gray-400">{{ s.nis or '—' }}</p>
+              </div>
+            </div>
+          </td>
+          <td class="px-4 py-3 text-center"><span class="text-emerald-600 font-bold text-sm">{{ s.hadir }}</span></td>
+          <td class="px-4 py-3 text-center"><span class="text-red-500 font-bold text-sm">{{ s.alpha }}</span></td>
+          <td class="px-4 py-3 text-center"><span class="text-amber-500 font-bold text-sm">{{ s.izin }}</span></td>
+          <td class="px-4 py-3 text-center text-gray-400 text-sm">{{ s.total }}</td>
+          <td class="px-4 py-3 text-center">
+            <span class="text-xs font-black px-2 py-1 rounded-lg
+              {% if s.persen >= 80 %}bg-emerald-50 text-emerald-700
+              {% elif s.persen >= 60 %}bg-amber-50 text-amber-700
+              {% else %}bg-red-50 text-red-700{% endif %}">
+              {{ s.persen }}%
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Daftar sesi -->
+  {% if sesi_list %}
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    <div class="px-5 py-4 border-b border-gray-100">
+      <h3 class="font-bold text-gray-700 text-sm">📅 Riwayat Sesi Absen — {{ filter_kelas }}</h3>
+    </div>
+    <div class="divide-y divide-gray-50">
+    {% for s in sesi_list %}
+    <a href="/rekap-siswa/sesi/{{ s.id }}" class="flex items-center gap-4 px-5 py-3 hover:bg-gray-50/50 transition">
+      <div class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center flex-shrink-0 text-blue-600 font-black text-sm">{{ s.jam_buka or '?' }}</div>
+      <div class="flex-1 min-w-0">
+        <p class="font-bold text-gray-900 text-sm">{{ s.mapel }}</p>
+        <p class="text-xs text-gray-400">{{ s.tanggal }} · Guru: {{ s.guru_nama }}</p>
+      </div>
+      <span class="text-xs font-bold px-2.5 py-1 rounded-lg {% if s.status == 'open' %}bg-blue-50 text-blue-600{% else %}bg-gray-100 text-gray-500{% endif %}">
+        {% if s.status == 'open' %}Berlangsung{% else %}Selesai{% endif %}
+      </span>
+    </a>
+    {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  {% endif %}
+
+</div>
+{% endblock %}

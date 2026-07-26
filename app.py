@@ -13,7 +13,7 @@ from typing import Optional
 import qrcode
 import requests
 from fastapi import FastAPI, Request, Form, Cookie, Response, UploadFile, File
-from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -632,3 +632,192 @@ async def rekap_wa(request: Request, tanggal: str = Form("")):
     if ok:
         return RedirectResponse("/dashboard?ok=Rekap+WA+terkirim", status_code=302)
     return RedirectResponse(f"/dashboard?err=Gagal+kirim+WA:+{err}", status_code=302)
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# ABSEN KELAS SISWA
+# ══════════════════════════════════════════════════════════════════════════════
+
+# Halaman guru: pilih jadwal → buka sesi (akses via token QR guru)
+@app.get("/absen-kelas", response_class=HTMLResponse)
+async def absen_kelas_page(request: Request, t: str = "", ok: str = "", err: str = ""):
+    now   = datetime.now()
+    hari  = ["Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"][now.weekday()]
+    tanggal = now.strftime("%Y-%m-%d")
+    guru  = db.get_guru_by_token(t) if t else None
+    if not guru:
+        return tpl.TemplateResponse(request=request, name="absen_kelas.html",
+            context=_ctx(request, guru=None, token=t, ok=ok, err=err,
+                         jadwal=[], sesi_list=[], tanggal=tanggal))
+    jadwal     = db.get_jadwal_guru_hari(guru["id"], hari)
+    sesi_list  = db.get_sesi_aktif_guru(guru["id"], tanggal)
+    sesi_by_jadwal = {s["jadwal_id"]: s for s in sesi_list}
+    return tpl.TemplateResponse(request=request, name="absen_kelas.html", context=_ctx(
+        request, guru=guru, token=t, ok=ok, err=err,
+        jadwal=jadwal, sesi_list=sesi_list, sesi_by_jadwal=sesi_by_jadwal,
+        tanggal=tanggal, hari=hari
+    ))
+
+
+@app.post("/absen-kelas/buka")
+async def absen_kelas_buka(request: Request,
+    token: str = Form(...),
+    jadwal_id: int = Form(...),
+    kelas: str = Form(...),
+    mapel: str = Form(...)):
+    guru = db.get_guru_by_token(token)
+    if not guru:
+        return RedirectResponse(f"/absen-kelas?t={token}&err=Token+tidak+valid", status_code=302)
+    now     = datetime.now()
+    tanggal = now.strftime("%Y-%m-%d")
+    sesi_id = db.buka_sesi(jadwal_id, guru["id"], tanggal, kelas, mapel)
+    return RedirectResponse(f"/absen-kelas/{sesi_id}/scan?t={token}", status_code=302)
+
+
+@app.get("/absen-kelas/{sesi_id}/scan", response_class=HTMLResponse)
+async def absen_kelas_scan(request: Request, sesi_id: int, t: str = ""):
+    sesi  = db.get_sesi(sesi_id)
+    if not sesi:
+        return RedirectResponse(f"/absen-kelas?t={t}&err=Sesi+tidak+ditemukan", status_code=302)
+    guru  = db.get_guru_by_token(t) if t else None
+    hadir = db.list_absensi_siswa_sesi(sesi_id)
+    total_siswa = len(db.list_siswa(kelas=sesi["kelas"]))
+    return tpl.TemplateResponse(request=request, name="absen_kelas_scan.html", context=_ctx(
+        request, sesi=sesi, guru=guru, token=t,
+        hadir=hadir, total_siswa=total_siswa
+    ))
+
+
+@app.post("/absen-kelas/{sesi_id}/scan", response_class=JSONResponse)
+async def absen_kelas_scan_post(request: Request, sesi_id: int):
+    body    = await request.json()
+    token_siswa = body.get("token", "").strip()
+    if not token_siswa:
+        return JSONResponse({"ok": False, "msg": "Token kosong"})
+    siswa = db.get_siswa_by_token(token_siswa)
+    if not siswa:
+        return JSONResponse({"ok": False, "msg": "QR tidak dikenal"})
+    sesi  = db.get_sesi(sesi_id)
+    tanggal = sesi["tanggal"] if sesi else datetime.now().strftime("%Y-%m-%d")
+    result  = db.scan_siswa(sesi_id, siswa["id"], tanggal)
+    jumlah  = len([a for a in db.list_absensi_siswa_sesi(sesi_id) if a["status"] == "hadir"])
+    result["jumlah_hadir"] = jumlah
+    return JSONResponse(result)
+
+
+@app.post("/absen-kelas/{sesi_id}/tutup", response_class=JSONResponse)
+async def absen_kelas_tutup(request: Request, sesi_id: int):
+    db.tutup_sesi(sesi_id)
+    return JSONResponse({"ok": True, "msg": "Sesi ditutup. Siswa yang belum scan = Alpha."})
+
+
+# ── Admin: Manajemen Siswa ────────────────────────────────────────────────────
+
+@app.get("/siswa", response_class=HTMLResponse)
+async def siswa_page(request: Request, kelas: str = "", jurusan_id: str = ""):
+    user = require_login(request)
+    jid  = int(jurusan_id) if jurusan_id.isdigit() else None
+    siswa_list   = db.list_siswa(kelas=kelas, jurusan_id=jid)
+    jurusan_list = db.list_jurusan()
+    kelas_list   = db.list_kelas()
+    return tpl.TemplateResponse(request=request, name="siswa.html", context=_ctx(
+        request, user=user, siswa_list=siswa_list, jurusan_list=jurusan_list,
+        kelas_list=kelas_list, filter_kelas=kelas, filter_jurusan=jid or ""
+    ))
+
+
+@app.post("/siswa/tambah")
+async def siswa_tambah(request: Request,
+    nis: str = Form(""), nama: str = Form(...),
+    kelas: str = Form(...), jurusan_id: int = Form(...)):
+    require_login(request)
+    db.create_siswa(nis.strip(), nama.strip(), kelas.strip(), jurusan_id)
+    return RedirectResponse("/siswa", status_code=302)
+
+
+@app.post("/siswa/{sid}/edit")
+async def siswa_edit(request: Request, sid: int,
+    nis: str = Form(""), nama: str = Form(...),
+    kelas: str = Form(...), jurusan_id: int = Form(...),
+    status: str = Form("aktif")):
+    require_login(request)
+    db.update_siswa(sid, nis.strip(), nama.strip(), kelas.strip(), jurusan_id, status)
+    return RedirectResponse("/siswa", status_code=302)
+
+
+@app.post("/siswa/{sid}/hapus")
+async def siswa_hapus(request: Request, sid: int):
+    require_login(request)
+    db.delete_siswa(sid)
+    return RedirectResponse("/siswa", status_code=302)
+
+
+@app.get("/siswa/{sid}/qr", response_class=HTMLResponse)
+async def siswa_qr(request: Request, sid: int):
+    user  = require_login(request)
+    siswa = db.get_siswa(sid)
+    if not siswa:
+        return RedirectResponse("/siswa", status_code=302)
+    if not siswa.get("token"):
+        db.regenerate_siswa_token(sid)
+        siswa = db.get_siswa(sid)
+    base_url = str(request.base_url).rstrip("/")
+    qr_url   = f"{base_url}/absen-kelas/scan-token/{siswa['token']}"
+    import qrcode as _qr
+    img = _qr.make(qr_url)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    qr_data_uri = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+    return tpl.TemplateResponse(request=request, name="siswa_qr.html", context=_ctx(
+        request, user=user, siswa=siswa, qr_data_uri=qr_data_uri
+    ))
+
+
+# ── Admin: Rekap Absensi Siswa ────────────────────────────────────────────────
+
+@app.get("/rekap-siswa", response_class=HTMLResponse)
+async def rekap_siswa_page(request: Request, kelas: str = "", bulan: str = ""):
+    user = require_login(request)
+    now  = datetime.now()
+    if not bulan:
+        bulan = now.strftime("%Y-%m")
+    kelas_list = db.list_kelas()
+    rekap      = db.get_rekap_siswa(kelas, bulan) if kelas else []
+    sesi_list  = []
+    if kelas:
+        con = db._conn()
+        rows = con.execute("""
+            SELECT s.*, g.nama as guru_nama
+            FROM sesi_absen_kelas s JOIN guru g ON s.guru_id=g.id
+            WHERE s.kelas=? AND s.tanggal LIKE ? ORDER BY s.tanggal DESC, s.jam_buka DESC
+            LIMIT 50
+        """, (kelas, f"{bulan}%")).fetchall()
+        con.close()
+        sesi_list = [dict(r) for r in rows]
+    return tpl.TemplateResponse(request=request, name="rekap_siswa.html", context=_ctx(
+        request, user=user, kelas_list=kelas_list, rekap=rekap,
+        sesi_list=sesi_list, filter_kelas=kelas, bulan=bulan
+    ))
+
+
+@app.get("/rekap-siswa/sesi/{sesi_id}", response_class=HTMLResponse)
+async def rekap_sesi_detail(request: Request, sesi_id: int):
+    user  = require_login(request)
+    sesi  = db.get_sesi(sesi_id)
+    if not sesi:
+        return RedirectResponse("/rekap-siswa", status_code=302)
+    absen = db.list_absensi_siswa_sesi(sesi_id)
+    # Siswa di kelas yang tidak ada di absensi (jika sesi masih open)
+    semua = db.list_siswa(kelas=sesi["kelas"])
+    hadir_ids = {a["siswa_id"] for a in absen}
+    belum = [s for s in semua if s["id"] not in hadir_ids] if sesi["status"] == "open" else []
+    return tpl.TemplateResponse(request=request, name="rekap_sesi.html", context=_ctx(
+        request, user=user, sesi=sesi, absen=absen, belum=belum
+    ))
+
+
+@app.post("/siswa/{sid}/regen-token")
+async def siswa_regen_token(request: Request, sid: int):
+    require_login(request)
+    db.regenerate_siswa_token(sid)
+    return RedirectResponse(f"/siswa/{sid}/qr", status_code=302)

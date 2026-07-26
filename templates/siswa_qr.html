@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}QR Siswa — {{ siswa.nama }}{% endblock %}
+{% block body %}
+<div class="p-5 lg:p-6 max-w-sm mx-auto">
+  <a href="/siswa" class="inline-flex items-center gap-2 text-gray-400 hover:text-gray-600 text-sm mb-6">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+    Kembali ke Daftar Siswa
+  </a>
+
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 text-center">
+    <div class="w-14 h-14 bg-blue-50 rounded-2xl flex items-center justify-center mx-auto mb-4 text-blue-600 font-black text-2xl">{{ siswa.nama[0]|upper }}</div>
+    <h2 class="text-lg font-black text-gray-900 mb-0.5">{{ siswa.nama }}</h2>
+    <p class="text-sm text-gray-400 mb-1">{{ siswa.nis or 'NIS: —' }} · Kelas {{ siswa.kelas }}</p>
+    <p class="text-xs text-blue-500 font-semibold mb-5">{{ siswa.jurusan_kode or '' }}</p>
+
+    {% if qr_data_uri %}
+    <div class="flex justify-center mb-4">
+      <img src="{{ qr_data_uri }}" alt="QR {{ siswa.nama }}" class="w-52 h-52 border-4 border-gray-100 rounded-2xl">
+    </div>
+    <p class="text-xs text-gray-400 mb-5">Tunjukkan QR ini ke guru saat absensi kelas</p>
+    <div class="flex gap-3">
+      <button onclick="window.print()" class="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold transition">
+        🖨️ Cetak QR
+      </button>
+      <form method="post" action="/siswa/{{ siswa.id }}/regen-token" class="flex-1">
+        <button type="submit" onclick="return confirm('Reset QR? QR lama tidak berlaku lagi.')"
+          class="w-full py-2.5 border border-gray-200 hover:bg-gray-50 text-gray-600 rounded-xl text-sm font-bold transition">
+          🔄 Reset QR
+        </button>
+      </form>
+    </div>
+    {% else %}
+    <p class="text-sm text-gray-400">QR belum dibuat.</p>
+    {% endif %}
+  </div>
+</div>
+<style>
+@media print {
+  nav, a, button, .no-print { display: none !important; }
+  body { background: white; }
+}
+</style>
+{% endblock %}

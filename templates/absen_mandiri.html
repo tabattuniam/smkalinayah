@@ -129,15 +129,15 @@
         <!-- Foto bukti -->
         <div style="margin-bottom:20px;">
           <label style="display:block;font-size:13px;font-weight:700;color:#475569;margin-bottom:8px;">
-            Foto Bukti <span style="font-weight:400;color:#94a3b8;">(opsional, maks 5MB)</span>
+            Foto Bukti <span style="font-weight:400;color:#94a3b8;">(opsional — bisa skip jika kamera tidak tersedia)</span>
           </label>
           <div id="foto-preview-wrapper" style="display:none;margin-bottom:8px;text-align:center;">
             <img id="foto-preview" style="max-height:140px;border-radius:10px;border:2px solid #d1fae5;">
           </div>
           <label style="display:flex;align-items:center;gap:10px;padding:12px;border:2px dashed #d1fae5;border-radius:10px;cursor:pointer;background:#f8fafc;transition:all 0.2s;" id="foto-label">
-            <span style="font-size:20px;">📷</span>
-            <span style="font-size:13px;color:#64748b;" id="foto-text">Pilih foto / ambil kamera</span>
-            <input type="file" name="foto" id="foto-input" accept="image/*" capture="environment"
+            <span style="font-size:20px;">🖼️</span>
+            <span style="font-size:13px;color:#64748b;" id="foto-text">Pilih dari galeri / kamera (opsional)</span>
+            <input type="file" name="foto" id="foto-input" accept="image/*"
               style="display:none;" onchange="previewFoto(this)">
           </label>
         </div>
@@ -217,7 +217,7 @@
           <label style="display:flex;align-items:center;gap:10px;padding:12px;border:2px dashed #d1fae5;border-radius:10px;cursor:pointer;background:#f8fafc;">
             <span style="font-size:20px;">📷</span>
             <span style="font-size:13px;color:#64748b;" id="foto-qr-text">Pilih foto / ambil kamera</span>
-            <input type="file" name="foto" accept="image/*" capture="environment"
+            <input type="file" name="foto" accept="image/*"
               style="display:none;" onchange="
                 var f=this.files[0];
                 if(f){

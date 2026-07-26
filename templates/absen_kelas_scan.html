@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scan Absen — {{ sesi.kelas }} {{ sesi.mapel }}</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { font-family: 'Plus Jakarta Sans', sans-serif; }
+#reader { border-radius: 12px; overflow: hidden; }
+#reader video { border-radius: 12px; }
+.log-item { animation: slideIn 0.3s ease; }
+@keyframes slideIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
+</style>
+</head>
+<body style="background:#0f172a;min-height:100vh;padding:16px;">
+
+<div style="max-width:480px;margin:0 auto;">
+
+  <!-- Header -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+    <div>
+      <a href="/absen-kelas?t={{ token }}" style="color:rgba(255,255,255,0.5);font-size:12px;text-decoration:none;">← Kembali</a>
+      <h2 style="color:white;font-weight:800;font-size:18px;margin:4px 0 0;">📋 {{ sesi.kelas }} — {{ sesi.mapel }}</h2>
+      <p style="color:rgba(255,255,255,0.5);font-size:12px;margin:2px 0 0;">{{ sesi.tanggal }} · Dibuka {{ sesi.jam_buka }}</p>
+    </div>
+    {% if sesi.status == 'open' %}
+    <button onclick="tutupSesi()" id="btn-tutup"
+      style="padding:8px 14px;background:#ef4444;color:white;border:none;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;">
+      🔒 Tutup
+    </button>
+    {% else %}
+    <span style="padding:6px 12px;background:#065f46;color:#6ee7b7;border-radius:10px;font-size:12px;font-weight:700;">✅ Selesai</span>
+    {% endif %}
+  </div>
+
+  <!-- Counter -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;">
+    <div style="background:rgba(255,255,255,0.08);border-radius:12px;padding:14px;text-align:center;">
+      <div id="jml-hadir" style="font-size:32px;font-weight:800;color:#4ade80;">{{ hadir|selectattr('status','equalto','hadir')|list|length }}</div>
+      <div style="font-size:12px;color:rgba(255,255,255,0.5);font-weight:600;">Hadir</div>
+    </div>
+    <div style="background:rgba(255,255,255,0.08);border-radius:12px;padding:14px;text-align:center;">
+      <div style="font-size:32px;font-weight:800;color:#94a3b8;">{{ total_siswa }}</div>
+      <div style="font-size:12px;color:rgba(255,255,255,0.5);font-weight:600;">Total Siswa</div>
+    </div>
+  </div>
+
+  {% if sesi.status == 'open' %}
+  <!-- Scanner -->
+  <div style="background:rgba(255,255,255,0.05);border-radius:16px;padding:16px;margin-bottom:16px;">
+    <p style="color:rgba(255,255,255,0.7);font-size:13px;font-weight:600;margin:0 0 12px;text-align:center;">Arahkan kamera ke QR siswa</p>
+    <div id="reader" style="width:100%;"></div>
+
+    <!-- Input manual NIS -->
+    <div style="margin-top:12px;display:flex;gap:8px;">
+      <input id="manual-nis" type="text" placeholder="Atau ketik NIS siswa..."
+        style="flex:1;padding:10px 14px;background:rgba(255,255,255,0.08);border:2px solid rgba(255,255,255,0.15);border-radius:10px;color:white;font-size:14px;outline:none;"
+        onkeydown="if(event.key==='Enter') scanManual()">
+      <button onclick="scanManual()"
+        style="padding:10px 16px;background:#1d4ed8;color:white;border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;">Scan</button>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Feedback -->
+  <div id="feedback" style="display:none;border-radius:12px;padding:14px;margin-bottom:12px;text-align:center;font-weight:700;font-size:15px;"></div>
+
+  <!-- Log hadir -->
+  <div style="background:rgba(255,255,255,0.05);border-radius:16px;padding:16px;">
+    <p style="color:rgba(255,255,255,0.5);font-size:12px;font-weight:700;margin:0 0 10px;">SUDAH ABSEN</p>
+    <div id="log-list">
+      {% for a in hadir %}
+      {% if a.status == 'hadir' %}
+      <div class="log-item" style="display:flex;align-items:center;gap:10px;padding:8px;background:rgba(74,222,128,0.1);border-radius:8px;margin-bottom:6px;">
+        <div style="width:32px;height:32px;background:#065f46;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#4ade80;font-weight:800;font-size:14px;flex-shrink:0;">{{ a.siswa_nama[0]|upper }}</div>
+        <div style="flex:1;">
+          <p style="margin:0;font-weight:700;color:white;font-size:13px;">{{ a.siswa_nama }}</p>
+          <p style="margin:0;font-size:11px;color:rgba(255,255,255,0.4);">{{ a.nis or '-' }} · {{ a.jam_scan }}</p>
+        </div>
+        <span style="font-size:16px;">✅</span>
+      </div>
+      {% endif %}
+      {% else %}
+      <p style="color:rgba(255,255,255,0.3);font-size:13px;text-align:center;padding:16px 0;">Belum ada siswa yang absen</p>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+
+<script>
+const SESI_ID = {{ sesi.id }};
+const IS_OPEN = {{ 'true' if sesi.status == 'open' else 'false' }};
+let scanning  = false;
+let lastToken = '';
+
+function showFeedback(msg, ok) {
+  const el = document.getElementById('feedback');
+  el.style.display = 'block';
+  el.style.background = ok ? 'rgba(74,222,128,0.15)' : 'rgba(239,68,68,0.15)';
+  el.style.color = ok ? '#4ade80' : '#f87171';
+  el.style.border = `2px solid ${ok ? '#4ade80' : '#f87171'}`;
+  el.textContent = msg;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.display = 'none'; }, 3000);
+}
+
+function addLog(siswa_nama, nis, jam) {
+  const list = document.getElementById('log-list');
+  const old  = list.querySelector('p');
+  if (old) old.remove();
+  const initial = siswa_nama[0].toUpperCase();
+  const div = document.createElement('div');
+  div.className = 'log-item';
+  div.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px;background:rgba(74,222,128,0.1);border-radius:8px;margin-bottom:6px;';
+  div.innerHTML = `
+    <div style="width:32px;height:32px;background:#065f46;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#4ade80;font-weight:800;font-size:14px;flex-shrink:0;">${initial}</div>
+    <div style="flex:1;"><p style="margin:0;font-weight:700;color:white;font-size:13px;">${siswa_nama}</p>
+    <p style="margin:0;font-size:11px;color:rgba(255,255,255,0.4);">${nis || '-'} · ${jam}</p></div>
+    <span style="font-size:16px;">✅</span>`;
+  list.insertBefore(div, list.firstChild);
+}
+
+async function kirimScan(token) {
+  if (!token || token === lastToken) return;
+  lastToken = token;
+  try {
+    const r = await fetch(`/absen-kelas/${SESI_ID}/scan`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({token})
+    });
+    const d = await r.json();
+    showFeedback(d.msg, d.ok);
+    if (d.ok && d.siswa) {
+      document.getElementById('jml-hadir').textContent = d.jumlah_hadir;
+      const now = new Date();
+      const jam = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+      addLog(d.siswa.nama, d.siswa.nis, jam);
+    }
+    setTimeout(() => { lastToken = ''; }, 2000);
+  } catch(e) {
+    showFeedback('Error: ' + e.message, false);
+    lastToken = '';
+  }
+}
+
+function scanManual() {
+  const val = document.getElementById('manual-nis').value.trim();
+  if (!val) return;
+  kirimScan(val);
+  document.getElementById('manual-nis').value = '';
+}
+
+async function tutupSesi() {
+  if (!confirm('Tutup sesi? Siswa yang belum scan akan otomatis tercatat Alpha.')) return;
+  const btn = document.getElementById('btn-tutup');
+  btn.disabled = true; btn.textContent = '⏳';
+  await fetch(`/absen-kelas/${SESI_ID}/tutup`, {method:'POST'});
+  location.reload();
+}
+
+if (IS_OPEN) {
+  const html5Qr = new Html5Qrcode("reader");
+  html5Qr.start(
+    {facingMode: "environment"},
+    {fps: 10, qrbox: {width: 250, height: 250}},
+    (decodedText) => { kirimScan(decodedText); },
+    () => {}
+  ).catch(err => {
+    document.getElementById('reader').innerHTML =
+      '<p style="color:rgba(255,255,255,0.4);text-align:center;padding:32px;font-size:13px;">Kamera tidak tersedia. Gunakan input NIS manual di bawah.</p>';
+  });
+}
+</script>
+</body>
+</html>

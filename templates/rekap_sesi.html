@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Detail Sesi — {{ sesi.kelas }} {{ sesi.mapel }}{% endblock %}
+{% block body %}
+<div class="p-5 lg:p-6 max-w-3xl mx-auto">
+
+  <a href="/rekap-siswa?kelas={{ sesi.kelas }}&bulan={{ sesi.tanggal[:7] }}" class="inline-flex items-center gap-2 text-gray-400 hover:text-gray-600 text-sm mb-5">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+    Kembali ke Rekap
+  </a>
+
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-5">
+    <div class="px-5 py-4 border-b border-gray-100" style="background:linear-gradient(90deg,#eff6ff,#dbeafe)">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-black text-blue-800">{{ sesi.kelas }} — {{ sesi.mapel }}</h3>
+          <p class="text-xs text-blue-500 mt-0.5">{{ sesi.tanggal }} · {{ sesi.jam_buka }}{% if sesi.jam_tutup %} – {{ sesi.jam_tutup }}{% endif %} · {{ sesi.guru_nama }}</p>
+        </div>
+        <span class="text-xs font-bold px-3 py-1.5 rounded-xl {% if sesi.status == 'open' %}bg-blue-100 text-blue-700{% else %}bg-gray-100 text-gray-600{% endif %}">
+          {% if sesi.status == 'open' %}🟢 Berlangsung{% else %}✅ Selesai{% endif %}
+        </span>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-3 gap-0 border-b border-gray-100">
+      {% set jml_hadir = absen|selectattr('status','equalto','hadir')|list|length %}
+      {% set jml_alpha = absen|selectattr('status','equalto','alpha')|list|length %}
+      {% set jml_izin  = absen|selectattr('status','equalto','izin')|list|length %}
+      <div class="p-4 text-center border-r border-gray-100">
+        <div class="text-2xl font-black text-emerald-600">{{ jml_hadir }}</div>
+        <div class="text-xs text-gray-400 font-semibold">Hadir</div>
+      </div>
+      <div class="p-4 text-center border-r border-gray-100">
+        <div class="text-2xl font-black text-red-500">{{ jml_alpha }}</div>
+        <div class="text-xs text-gray-400 font-semibold">Alpha</div>
+      </div>
+      <div class="p-4 text-center">
+        <div class="text-2xl font-black text-amber-500">{{ jml_izin }}</div>
+        <div class="text-xs text-gray-400 font-semibold">Izin</div>
+      </div>
+    </div>
+
+    <!-- Daftar absensi -->
+    <div class="divide-y divide-gray-50">
+    {% for a in absen %}
+    <div class="flex items-center gap-3 px-5 py-3">
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm flex-shrink-0
+        {% if a.status=='hadir' %}bg-emerald-50 text-emerald-600
+        {% elif a.status=='alpha' %}bg-red-50 text-red-500
+        {% else %}bg-amber-50 text-amber-600{% endif %}">
+        {{ a.siswa_nama[0]|upper }}
+      </div>
+      <div class="flex-1">
+        <p class="font-semibold text-gray-800 text-sm">{{ a.siswa_nama }}</p>
+        <p class="text-xs text-gray-400">{{ a.nis or '—' }}{% if a.jam_scan %} · Scan {{ a.jam_scan }}{% endif %}</p>
+      </div>
+      <span class="text-xs font-bold px-2.5 py-1 rounded-lg
+        {% if a.status=='hadir' %}bg-emerald-50 text-emerald-700
+        {% elif a.status=='alpha' %}bg-red-50 text-red-600
+        {% else %}bg-amber-50 text-amber-700{% endif %}">
+        {{ a.status|capitalize }}
+      </span>
+    </div>
+    {% else %}
+    <p class="text-center text-gray-400 py-10 text-sm">Belum ada data absensi</p>
+    {% endfor %}
+    </div>
+  </div>
+
+  {% if belum %}
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    <div class="px-5 py-4 border-b border-gray-100">
+      <h3 class="font-bold text-amber-700 text-sm">⚠️ Belum Scan ({{ belum|length }} siswa)</h3>
+    </div>
+    <div class="divide-y divide-gray-50">
+    {% for s in belum %}
+    <div class="flex items-center gap-3 px-5 py-3">
+      <div class="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center text-gray-500 font-bold text-sm">{{ s.nama[0]|upper }}</div>
+      <div>
+        <p class="font-semibold text-gray-700 text-sm">{{ s.nama }}</p>
+        <p class="text-xs text-gray-400">{{ s.nis or '—' }}</p>
+      </div>
+    </div>
+    {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
